@@ -1,0 +1,7 @@
+{
+  "name": "Blank document",
+  "description": "Minimal article skeleton (in Indonesian).",
+  "main": "main.tex",
+  "engine": "pdflatex",
+  "order": 1
+}

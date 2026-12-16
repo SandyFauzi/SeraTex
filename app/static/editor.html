@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SeraTex</title>
+    <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/vendor/codemirror/codemirror.css">
+    <link rel="stylesheet" href="/static/vendor/codemirror/addon/show-hint.css">
+    <link rel="stylesheet" href="/static/vendor/codemirror/addon/dialog.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/editor.css">
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("seratex-theme")
+            || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    </script>
+</head>
+<body class="editor-page">
+    <header class="topbar">
+        <a class="brand" href="/" id="brand-link" title="Back to projects"></a>
+        <span class="topbar-separator">/</span>
+        <button class="project-name" id="project-name" title="Rename project">Loading...</button>
+        <span class="save-status" id="save-status"></span>
+
+        <div class="topbar-spacer"></div>
+
+        <label class="toggle" title="Compile automatically shortly after you stop typing">
+            <input type="checkbox" id="auto-compile">
+            <span class="toggle-track"></span>
+            <span>Auto</span>
+        </label>
+
+        <select class="select select-compact" id="engine-select" title="LaTeX engine">
+            <option value="pdflatex">pdfLaTeX</option>
+            <option value="xelatex">XeLaTeX</option>
+            <option value="lualatex">LuaLaTeX</option>
+        </select>
+
+        <button class="btn btn-primary compile-button" id="compile-button" title="Compile (Ctrl+S or Ctrl+Enter)"></button>
+
+        <div class="topbar-icons">
+            <a class="btn btn-ghost btn-icon" id="download-pdf" title="Download PDF"></a>
+            <a class="btn btn-ghost btn-icon" id="download-zip" title="Download project as ZIP"></a>
+            <button class="btn btn-ghost btn-icon" id="settings-button" title="Project settings"></button>
+            <button class="btn btn-ghost btn-icon" id="help-button" title="Shortcuts and help"></button>
+            <button class="btn btn-ghost btn-icon" id="theme-button" title="Switch between light and dark theme"></button>
+        </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+        <aside class="sidebar" id="sidebar">
+            <section class="side-section side-files">
+                <div class="side-header">
+                    <span>Files</span>
+                    <div class="side-actions">
+                        <button class="btn btn-ghost btn-icon btn-sm" id="new-file-button" title="New file"></button>
+                        <button class="btn btn-ghost btn-icon btn-sm" id="new-folder-button" title="New folder"></button>
+                        <button class="btn btn-ghost btn-icon btn-sm" id="upload-button" title="Upload files (images, .bib, etc.)"></button>
+                        <input type="file" id="upload-input" multiple hidden>
+                    </div>
+                </div>
+                <div class="file-tree" id="file-tree" role="tree" aria-label="Project files"></div>
+            </section>
+            <section class="side-section side-outline">
+                <div class="side-header"><span>Document outline</span></div>
+                <div class="outline" id="outline"></div>
+            </section>
+        </aside>
+
+        <div class="resizer" data-resize="sidebar" title="Drag to resize"></div>
+
+        <section class="editor-pane">
+            <div class="format-toolbar" id="format-toolbar" role="toolbar" aria-label="Text formatting"></div>
+            <div class="editor-stack">
+                <div class="editor-host" id="editor-host"></div>
+                <div class="binary-preview" id="binary-preview" hidden></div>
+            </div>
+            <footer class="statusbar">
+                <span id="status-file"></span>
+                <span class="statusbar-spacer"></span>
+                <span id="status-words" title="Approximate word count (excluding LaTeX commands)"></span>
+                <span id="status-cursor"></span>
+            </footer>
+        </section>
+
+        <div class="resizer" data-resize="pdf" title="Drag to resize"></div>
+
+        <section class="pdf-pane" id="pdf-pane">
+            <div class="pdf-toolbar">
+                <button class="btn btn-ghost btn-icon btn-sm" id="sync-to-pdf" title="Show cursor position in the PDF (Ctrl+Alt+Right)"></button>
+                <div class="pdf-page-control">
+                    <input class="input page-input" id="page-input" type="text" value="0" aria-label="Page">
+                    <span id="page-total">/ 0</span>
+                </div>
+                <div class="pdf-zoom">
+                    <button class="btn btn-ghost btn-icon btn-sm" id="zoom-out" title="Zoom out"></button>
+                    <button class="btn btn-ghost btn-sm zoom-label" id="zoom-label" title="Fit to width">100%</button>
+                    <button class="btn btn-ghost btn-icon btn-sm" id="zoom-in" title="Zoom in"></button>
+                </div>
+                <button class="btn btn-ghost btn-icon btn-sm" id="invert-pdf" title="Dark mode for the PDF"></button>
+                <div class="pdf-toolbar-spacer"></div>
+                <button class="log-button" id="log-button" title="Compilation log">
+                    <span class="log-label"></span>
+                    <span class="badge badge-error" id="badge-error" hidden>0</span>
+                    <span class="badge badge-warning" id="badge-warning" hidden>0</span>
+                </button>
+            </div>
+            <div class="pdf-viewport" id="pdf-viewport">
+                <div class="pdf-pages" id="pdf-pages"></div>
+                <div class="pdf-empty" id="pdf-empty">
+                    <p>No PDF yet.</p>
+                    <p class="pdf-empty-hint">Press <span class="kbd">Ctrl</span> + <span class="kbd">S</span> or click Compile.</p>
+                </div>
+            </div>
+            <div class="log-panel" id="log-panel" hidden></div>
+        </section>
+    </main>
+
+    <script src="/static/vendor/codemirror/codemirror.js"></script>
+    <script src="/static/vendor/codemirror/mode/stex.js"></script>
+    <script src="/static/vendor/codemirror/addon/show-hint.js"></script>
+    <script src="/static/vendor/codemirror/addon/closebrackets.js"></script>
+    <script src="/static/vendor/codemirror/addon/matchbrackets.js"></script>
+    <script src="/static/vendor/codemirror/addon/dialog.js"></script>
+    <script src="/static/vendor/codemirror/addon/searchcursor.js"></script>
+    <script src="/static/vendor/codemirror/addon/search.js"></script>
+    <script src="/static/vendor/codemirror/addon/jump-to-line.js"></script>
+    <script src="/static/vendor/codemirror/addon/comment.js"></script>
+    <script src="/static/vendor/codemirror/addon/active-line.js"></script>
+    <script type="module" src="/static/js/editor/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.py text eol=lf
+
+# Skrip macOS wajib berakhiran baris LF; CRLF membuat bash di Mac gagal.
+*.sh text eol=lf
+*.command text eol=lf
+
+# cmd.exe bisa salah mencari label goto pada berkas berakhiran LF.
+*.bat text eol=crlf
+
+# Pustaka pihak ketiga disimpan apa adanya.
+app/static/vendor/** -text
+
+*.png binary
+*.ico binary

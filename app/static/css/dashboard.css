@@ -1,0 +1,311 @@
+/* Halaman daftar proyek */
+
+.dashboard-page {
+    font-size: 14px;
+    min-height: 100%;
+}
+
+.dash-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 56px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+}
+
+.dash-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+}
+
+.dash-brand .logo {
+    width: 26px;
+    height: 26px;
+}
+
+.dash-brand small {
+    color: var(--text-faint);
+    font-weight: 500;
+    font-size: 12px;
+}
+
+.dash-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.engine-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    margin-right: 6px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* Titik status mesin LaTeX; selalu disertai teks status di sebelahnya. */
+.engine-chip::before {
+    content: "";
+    /* unslop-anything-ignore status-dot */
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+
+.engine-chip.is-ready::before {
+    background: var(--success);
+}
+
+.engine-chip.is-missing {
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    color: var(--danger);
+}
+
+.engine-chip.is-missing::before {
+    background: var(--danger);
+}
+
+.dash-main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+}
+
+.dash-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+}
+
+.dash-hero h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.dash-subtitle {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.dash-subtitle code {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--panel-2);
+    font-family: var(--font-code);
+    font-size: 12px;
+}
+
+.dash-hero-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.dash-hero-actions .btn {
+    height: 36px;
+}
+
+.dash-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.search-box {
+    position: relative;
+    width: min(340px, 100%);
+}
+
+.search-box .icon {
+    position: absolute;
+    top: 10px;
+    left: 11px;
+    color: var(--text-faint);
+}
+
+.search-box .input {
+    padding-left: 34px;
+}
+
+.dash-count {
+    color: var(--text-faint);
+    font-size: 13px;
+}
+
+/* Daftar proyek */
+
+.project-list {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    overflow: hidden;
+}
+
+.project-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px 140px auto;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    padding: 12px 12px 12px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+}
+
+.project-row:last-child {
+    border-bottom: 0;
+}
+
+.project-row:hover {
+    background: var(--hover);
+}
+
+.project-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.project-name {
+    overflow: hidden;
+    color: var(--text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Bidang klik tautan diperluas ke seluruh baris. */
+.project-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.project-main {
+    color: var(--text-faint);
+    font-family: var(--font-code);
+    font-size: 12px;
+}
+
+.project-meta {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* Tombol tindakan berada di atas bidang klik tautan baris. */
+.project-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 2px;
+}
+
+.empty-state {
+    padding: 56px 24px;
+    text-align: center;
+}
+
+.empty-state h2 {
+    margin: 14px 0 6px;
+    font-size: 18px;
+}
+
+.empty-state p {
+    max-width: 440px;
+    margin: 0 auto 18px;
+    color: var(--text-muted);
+}
+
+.empty-state .logo {
+    width: 44px;
+    height: 44px;
+}
+
+/* Pilihan templat di dialog proyek baru */
+
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.template-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+}
+
+.template-card strong {
+    font-weight: 600;
+}
+
+.template-card span {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.template-card:hover {
+    border-color: var(--text-faint);
+}
+
+.template-card.is-selected {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.drop-hint {
+    position: fixed;
+    inset: 12px;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--brand);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+@media (max-width: 720px) {
+    .project-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .project-row .project-meta {
+        display: none;
+    }
+}

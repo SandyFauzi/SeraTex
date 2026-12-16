@@ -1,0 +1,160 @@
+"""
+Lokasi folder dan persiapan lingkungan.
+
+Semua data SeraTex berada di dalam satu folder:
+
+    SeraTex/
+        app/        kode aplikasi (server dan tampilan)
+        proyek/     proyek LaTeX milik pengguna
+        runtime/    Python dan TeX Live portabel hasil setup
+
+Windows memakai runtime/python dan runtime/texlive; macOS memakai
+runtime/python-mac dan runtime/texlive-mac, sehingga satu folder bisa
+berisi keduanya tanpa saling menimpa.
+"""
+
+import os
+import shutil
+import subprocess
+
+
+IS_WINDOWS = os.name == "nt"
+
+APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = os.path.dirname(APP_DIR)
+
+STATIC_DIR = os.path.join(APP_DIR, "static")
+TEMPLATES_DIR = os.path.join(APP_DIR, "templates")
+
+PROJECTS_DIR = os.path.join(ROOT_DIR, "proyek")
+PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, ".sampah")
+
+RUNTIME_DIR = os.path.join(ROOT_DIR, "runtime")
+TEMP_DIR = os.path.join(RUNTIME_DIR, "tmp")
+
+if IS_WINDOWS:
+    TEXLIVE_DIR = os.path.join(RUNTIME_DIR, "texlive")
+else:
+    TEXLIVE_DIR = os.path.join(RUNTIME_DIR, "texlive-mac")
+
+
+def _texlive_bin_dir():
+    """Folder program TeX Live untuk sistem operasi yang sedang dipakai."""
+    bin_root = os.path.join(TEXLIVE_DIR, "bin")
+
+    if IS_WINDOWS:
+        return os.path.join(bin_root, "windows")
+
+    # Di macOS namanya universal-darwin (atau x86_64-darwinlegacy untuk Mac
+    # lama); dicari agar tidak bergantung pada satu nama.
+    if os.path.isdir(bin_root):
+        for name in sorted(os.listdir(bin_root)):
+            if "darwin" in name:
+                return os.path.join(bin_root, name)
+
+    return os.path.join(bin_root, "universal-darwin")
+
+
+TEXLIVE_BIN_DIR = _texlive_bin_dir()
+
+# Ditulis setup setelah TeX Live selesai terpasang dan lolos uji.
+# Tanpa penanda ini, instalasi yang terputus di tengah jalan tidak dipakai.
+TEXLIVE_READY_MARKER = os.path.join(TEXLIVE_DIR, "seratex-siap.txt")
+
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
+PORT_ATTEMPTS = 20
+
+COMPILE_TIMEOUT_SECONDS = 240
+MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+
+# Hasil deteksi mesin LaTeX disimpan agar tidak dihitung ulang tiap request.
+_engine_info = None
+
+
+def prepare_environment():
+    """Menyiapkan folder kerja dan variabel lingkungan untuk proses anak."""
+    os.makedirs(PROJECTS_DIR, exist_ok=True)
+    os.makedirs(TEMP_DIR, exist_ok=True)
+
+    # TeX Live portabel didahulukan agar tidak tertukar dengan MiKTeX
+    # atau TeX Live lain yang mungkin sudah terpasang di laptop.
+    if os.path.isfile(TEXLIVE_READY_MARKER):
+        current_path = os.environ.get("PATH", "")
+        os.environ["PATH"] = TEXLIVE_BIN_DIR + os.pathsep + current_path
+
+    # Berkas sementara LaTeX dan Python disimpan di runtime/tmp, bukan di
+    # C:\Users\...\AppData\Local\Temp (Windows) atau /var/folders (macOS).
+    os.environ["TEMP"] = TEMP_DIR
+    os.environ["TMP"] = TEMP_DIR
+
+    if not IS_WINDOWS:
+        os.environ["TMPDIR"] = TEMP_DIR
+
+
+def find_program(name):
+    """Mencari program di PATH yang sudah disiapkan. Mengembalikan None bila tidak ada."""
+    return shutil.which(name)
+
+
+def _first_output_line(command):
+    try:
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+    for line in completed.stdout.splitlines():
+        if line.strip():
+            return line.strip()
+
+    return ""
+
+
+def detect_engine(refresh=False):
+    """
+    Mendeteksi distribusi LaTeX yang akan dipakai.
+
+    Mengembalikan dict berisi: available, source, version, latexmk, synctex.
+    """
+    global _engine_info
+
+    if _engine_info is not None and not refresh:
+        return _engine_info
+
+    pdflatex = find_program("pdflatex")
+    latexmk = find_program("latexmk")
+    synctex = find_program("synctex")
+
+    if pdflatex is None:
+        _engine_info = {
+            "available": False,
+            "source": "",
+            "version": "",
+            "latexmk": latexmk is not None,
+            "synctex": synctex is not None,
+        }
+        return _engine_info
+
+    pdflatex_dir = os.path.normcase(os.path.dirname(pdflatex))
+    portable_dir = os.path.normcase(TEXLIVE_BIN_DIR)
+
+    if pdflatex_dir == portable_dir:
+        source = "Portable TeX Live"
+    else:
+        source = "System LaTeX"
+
+    _engine_info = {
+        "available": latexmk is not None,
+        "source": source,
+        "version": _first_output_line([pdflatex, "--version"]),
+        "latexmk": latexmk is not None,
+        "synctex": synctex is not None,
+    }
+    return _engine_info

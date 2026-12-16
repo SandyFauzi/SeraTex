@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SeraTex - Projects</title>
+    <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("seratex-theme")
+            || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    </script>
+</head>
+<body class="dashboard-page">
+    <header class="dash-header">
+        <div class="dash-brand" id="brand"></div>
+        <div class="dash-header-actions">
+            <span class="engine-chip" id="engine-chip">Checking LaTeX engine...</span>
+            <button class="btn btn-ghost btn-icon" id="theme-button" title="Switch between light and dark theme"></button>
+            <button class="btn btn-ghost" id="shutdown-button" title="Shut down the SeraTex server"></button>
+        </div>
+    </header>
+
+    <main class="dash-main">
+        <section class="dash-hero">
+            <div>
+                <h1>LaTeX projects</h1>
+                <p class="dash-subtitle">All projects are stored on this computer, in <code id="projects-dir">proyek</code>.</p>
+            </div>
+            <div class="dash-hero-actions">
+                <button class="btn btn-secondary" id="import-button"></button>
+                <button class="btn btn-primary" id="new-button"></button>
+                <input type="file" id="import-input" accept=".zip,application/zip" hidden>
+            </div>
+        </section>
+
+        <div class="dash-toolbar">
+            <div class="search-box">
+                <span id="search-icon"></span>
+                <input class="input" id="search-input" type="search" placeholder="Search projects..." aria-label="Search projects" autocomplete="off">
+            </div>
+            <span class="dash-count" id="project-count"></span>
+        </div>
+
+        <section class="project-list" id="project-list" aria-live="polite"></section>
+    </main>
+
+    <script type="module" src="/static/js/dashboard.js"></script>
+</body>
+</html>

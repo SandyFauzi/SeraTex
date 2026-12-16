@@ -1,0 +1,7 @@
+{
+  "name": "Scientific article",
+  "description": "Full example (in Indonesian): equations, a table, a TikZ figure, cross-references, and a bibliography.",
+  "main": "main.tex",
+  "engine": "pdflatex",
+  "order": 2
+}

@@ -1,0 +1,15 @@
+SeraTex
+Copyright (C) 2026 SandyFauzi
+
+SeraTex is free software licensed under the GNU General Public License,
+version 3. See LICENSE. It is provided without warranty.
+
+Source code and build scripts:
+https://github.com/SandyFauzi/SeraTex
+
+Third-party libraries retain their own copyrights and license terms.
+See THIRD_PARTY_NOTICES.md.
+
+Python and TeX Live are not distributed in this repository. Setup downloads
+them from python.org and CTAN mirrors when they are not already installed.
+This project is not affiliated with Overleaf, Prism, or the TeX Users Group.

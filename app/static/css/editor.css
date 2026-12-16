@@ -1,0 +1,1290 @@
+/* ==========================================================================
+   Halaman editor: bilah atas, panel berkas, editor, dan pratinjau PDF
+   ========================================================================== */
+
+.editor-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Bilah atas */
+
+/* Bilah atas boleh terlipat ke baris kedua pada jendela sempit atau zoom
+   200%, agar tombol di ujung kanan tidak terpotong. */
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 48px;
+    padding: 8px 10px 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex: none;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-weight: 650;
+}
+
+.brand:hover {
+    color: var(--text);
+    opacity: 0.85;
+}
+
+.topbar-separator {
+    color: var(--text-faint);
+}
+
+.project-name {
+    max-width: 280px;
+    overflow: hidden;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.project-name:hover {
+    background: var(--hover);
+}
+
+.save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-faint);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.save-status.is-dirty {
+    color: var(--warning);
+}
+
+.save-status.is-error {
+    color: var(--danger);
+}
+
+.topbar-spacer {
+    flex: 1;
+}
+
+.topbar-icons {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 2px;
+}
+
+.select-compact {
+    width: auto;
+    height: 30px;
+    padding-left: 10px;
+    font-size: 12.5px;
+}
+
+.compile-button {
+    min-width: 128px;
+    height: 32px;
+    gap: 8px;
+}
+
+.compile-button .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.compile-button.is-busy {
+    opacity: 0.85;
+}
+
+/* Area kerja: sidebar | editor | PDF */
+
+.workspace {
+    display: grid;
+    /* Lebar sidebar dan PDF yang tersimpan dibatasi persentase, sehingga
+       pada jendela sempit ketiga panel tetap muat dan tidak terpotong. */
+    grid-template-columns:
+        min(var(--sidebar-width, 230px), 25%)
+        5px
+        minmax(0, 1fr)
+        5px
+        min(var(--pdf-width, 44%), 55%);
+    /* Tinggi baris dikunci ke tinggi jendela; tanpa ini baris ikut
+       memanjang setinggi halaman PDF dan seluruh halaman ikut tergulir. */
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Jendela sempit (setengah layar atau zoom 200%): beri editor lebih banyak
+   ruang dengan memperkecil batas sidebar dan PDF. */
+@media (max-width: 900px) {
+    .workspace {
+        grid-template-columns:
+            min(var(--sidebar-width, 230px), 20%)
+            5px
+            minmax(0, 1fr)
+            5px
+            min(var(--pdf-width, 44%), 40%);
+    }
+}
+
+.workspace.sidebar-hidden {
+    grid-template-columns: 0 0 minmax(280px, 1fr) 5px var(--pdf-width, 44%);
+}
+
+.workspace.sidebar-hidden .sidebar {
+    visibility: hidden;
+}
+
+.resizer {
+    background: var(--border);
+    cursor: col-resize;
+    position: relative;
+    transition: background 0.12s;
+}
+
+.resizer::after {
+    content: "";
+    position: absolute;
+    inset: 0 -3px;
+}
+
+.resizer:hover,
+.resizer.is-dragging {
+    background: var(--brand);
+}
+
+body.is-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+
+body.is-resizing iframe,
+body.is-resizing .pdf-viewport {
+    pointer-events: none;
+}
+
+/* Sidebar: berkas dan struktur */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--panel);
+    overflow: hidden;
+}
+
+.side-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.side-files {
+    flex: 1 1 58%;
+}
+
+.side-outline {
+    flex: 1 1 42%;
+    border-top: 1px solid var(--border);
+}
+
+.side-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 34px;
+    padding: 0 6px 0 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    flex: none;
+}
+
+.side-actions {
+    display: flex;
+    gap: 1px;
+}
+
+.side-actions .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.file-tree,
+.outline {
+    flex: 1;
+    overflow: auto;
+    padding: 0 6px 10px;
+}
+
+.file-tree.is-drop-target {
+    background: var(--brand-soft);
+    outline: 1px dashed var(--brand);
+    outline-offset: -4px;
+}
+
+.tree-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 27px;
+    padding-right: 4px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+}
+
+.tree-row:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.tree-row.is-active {
+    background: var(--active);
+    color: var(--text);
+}
+
+.tree-row.is-drop-target {
+    background: var(--brand-soft);
+}
+
+/* Garis fokus digambar di dalam baris agar tidak terpotong tepi panel. */
+.tree-row:focus-visible {
+    outline-offset: -2px;
+}
+
+.tree-chevron {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    flex: none;
+    color: var(--text-faint);
+}
+
+.tree-chevron .icon {
+    width: 12px;
+    height: 12px;
+    transition: transform 0.12s;
+}
+
+.tree-row.is-collapsed .tree-chevron .icon {
+    transform: rotate(-90deg);
+}
+
+.tree-icon .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.tree-icon.type-tex {
+    color: #6fb3ff;
+}
+
+.tree-icon.type-bib {
+    color: #e5a96b;
+}
+
+.tree-icon.type-image {
+    color: #57c48e;
+}
+
+.tree-icon.type-folder {
+    color: var(--text-faint);
+}
+
+.tree-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tree-main-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--success-soft);
+    /* Dicampur warna teks agar tetap 4,5:1 di atas baris aktif. */
+    color: color-mix(in srgb, var(--success) 75%, var(--text));
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.tree-more {
+    opacity: 0;
+}
+
+.tree-row:hover .tree-more,
+.tree-row:focus-within .tree-more,
+.tree-row.is-active .tree-more {
+    opacity: 1;
+}
+
+.tree-more .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.outline-item {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.outline-item:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.outline-item.is-current {
+    color: var(--text);
+    box-shadow: inset 2px 0 0 var(--brand);
+}
+
+.outline-item.level-0 {
+    font-weight: 650;
+}
+
+.outline-item.level-1 {
+    font-weight: 600;
+}
+
+.outline-empty {
+    padding: 6px 10px;
+    color: var(--text-faint);
+    font-size: 12px;
+}
+
+/* Panel editor */
+
+.editor-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--editor-bg);
+}
+
+.format-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    min-height: 40px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex: none;
+}
+
+.tool-button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.tool-button:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.tool-button.is-open {
+    background: var(--active);
+    color: var(--text);
+}
+
+.tool-button .glyph {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.tool-button .glyph-bold {
+    font-weight: 800;
+}
+
+.tool-button .glyph-italic {
+    font-style: italic;
+}
+
+.tool-button .glyph-underline {
+    text-decoration: underline;
+}
+
+.tool-button .glyph-mono {
+    font-family: var(--font-code);
+    font-size: 12.5px;
+}
+
+.tool-separator {
+    width: 1px;
+    height: 20px;
+    margin: 0 5px;
+    background: var(--border-strong);
+}
+
+.heading-select {
+    width: 138px;
+    height: 30px;
+    font-size: 12.5px;
+}
+
+.editor-stack {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.editor-host {
+    position: absolute;
+    inset: 0;
+}
+
+.editor-host .CodeMirror {
+    height: 100%;
+}
+
+.binary-preview {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: var(--editor-bg);
+    overflow: auto;
+    text-align: center;
+}
+
+.binary-preview img {
+    max-width: 100%;
+    max-height: 70vh;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: repeating-conic-gradient(var(--panel-2) 0 25%, var(--panel) 0 50%) 0 0 / 16px 16px;
+}
+
+.binary-preview iframe {
+    width: 100%;
+    height: 75vh;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.binary-preview .preview-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.binary-preview .preview-name {
+    color: var(--text-muted);
+    font-family: var(--font-code);
+}
+
+.statusbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 26px;
+    padding: 0 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-faint);
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    flex: none;
+}
+
+.statusbar-spacer {
+    flex: 1;
+}
+
+/* Popover (palet simbol, pemilih tabel) */
+
+.popover {
+    position: fixed;
+    z-index: 120;
+    padding: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    /* Gerak dikurangi lewat aturan global di base.css. */
+    /* unslop-anything-ignore reduced-motion */
+    animation: fade-in 0.1s ease-out;
+}
+
+.symbol-popover {
+    width: 360px;
+}
+
+.symbol-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 8px 0;
+}
+
+.symbol-tab {
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.symbol-tab.is-active {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--text);
+}
+
+.symbol-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 3px;
+    max-height: 230px;
+    overflow: auto;
+}
+
+.symbol-cell {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.symbol-cell:hover {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.symbol-footer {
+    min-height: 18px;
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-family: var(--font-code);
+    font-size: 12px;
+}
+
+.table-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 18px);
+    gap: 3px;
+}
+
+.table-picker-cell {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    background: var(--panel-2);
+    cursor: pointer;
+}
+
+.table-picker-cell.is-active {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.table-picker-label {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.figure-image-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+    max-height: 260px;
+    overflow: auto;
+}
+
+.figure-image-option {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.figure-image-option img {
+    width: 100%;
+    height: 70px;
+    object-fit: contain;
+}
+
+.figure-image-option span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.figure-image-option.is-selected {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* Panel PDF */
+
+.pdf-pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--pdf-bg);
+}
+
+.pdf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-height: 40px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex: none;
+}
+
+.pdf-toolbar-spacer {
+    flex: 1;
+}
+
+.pdf-page-control {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.page-input {
+    width: 38px;
+    height: 26px;
+    padding: 0 4px;
+    text-align: center;
+    font-size: 12px;
+}
+
+.pdf-zoom {
+    display: flex;
+    align-items: center;
+}
+
+.zoom-label {
+    min-width: 54px;
+    font-variant-numeric: tabular-nums;
+}
+
+.log-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.log-button:hover,
+.log-button.is-open {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.log-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-error {
+    background: var(--danger);
+}
+
+/* Sudut persegi membedakan jumlah peringatan dari jumlah galat (bulat). */
+.badge-warning {
+    border-radius: 4px;
+    background: var(--warning);
+    color: #1c1500;
+}
+
+.log-button.is-pulsing {
+    animation: pulse 0.9s ease-out 2;
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 0 5px var(--danger-soft);
+    }
+}
+
+.pdf-viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.pdf-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 16px 40px;
+    min-width: max-content;
+}
+
+.pdf-page {
+    position: relative;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 6px 20px rgba(0, 0, 0, 0.18);
+    flex: none;
+}
+
+.pdf-page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.pdf-pages.is-inverted .pdf-page {
+    filter: invert(0.9) hue-rotate(180deg);
+}
+
+.pdf-sync-marker {
+    position: absolute;
+    border-radius: 3px;
+    background: rgba(255, 196, 0, 0.35);
+    box-shadow: 0 0 0 2px rgba(255, 196, 0, 0.6);
+    pointer-events: none;
+    animation: sync-fade 1.8s ease-out forwards;
+}
+
+@keyframes sync-fade {
+    0%,
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+.pdf-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.pdf-empty p {
+    margin: 0;
+}
+
+.pdf-empty-hint {
+    color: var(--text-faint);
+    font-size: 12px;
+}
+
+/* Panel log */
+
+.log-panel {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    animation: fade-in 0.12s ease-out;
+}
+
+.log-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 40px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border);
+    flex: none;
+}
+
+.log-tab {
+    height: 28px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.log-tab.is-active {
+    background: var(--active);
+    color: var(--text);
+}
+
+.log-summary {
+    margin-left: 6px;
+    color: var(--text-faint);
+    font-size: 12px;
+}
+
+.log-body {
+    flex: 1;
+    overflow: auto;
+    padding: 12px;
+}
+
+.log-entry {
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+}
+
+.log-entry.level-error {
+    border-left-color: var(--danger);
+}
+
+.log-entry.level-warning {
+    border-left-color: var(--warning);
+}
+
+.log-entry.level-typesetting {
+    border-left-color: var(--text-faint);
+}
+
+.log-entry.is-clickable {
+    cursor: pointer;
+}
+
+.log-entry.is-clickable:hover {
+    border-color: var(--border-strong);
+    background: var(--elevated);
+}
+
+.log-entry-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+    font-size: 12px;
+}
+
+.log-level {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 10.5px;
+}
+
+.level-error .log-level {
+    color: var(--danger);
+}
+
+.level-warning .log-level {
+    color: var(--warning);
+}
+
+.level-typesetting .log-level {
+    color: var(--text-faint);
+}
+
+.log-location {
+    color: var(--text-muted);
+    font-family: var(--font-code);
+}
+
+.log-message {
+    color: var(--text);
+    word-break: break-word;
+}
+
+.log-hint {
+    margin-top: 7px;
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    background: var(--brand-soft);
+    color: var(--text);
+    font-size: 12px;
+}
+
+.log-context {
+    margin: 7px 0 0;
+    padding: 7px 9px;
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    background: var(--editor-bg);
+    color: var(--text-muted);
+    font-family: var(--font-code);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+}
+
+.log-group-title {
+    margin: 14px 0 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.log-raw {
+    margin: 0;
+    color: var(--text-muted);
+    font-family: var(--font-code);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.log-success {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+/* Dialog bantuan */
+
+.shortcut-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.shortcut-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.shortcut-table td:first-child {
+    width: 46%;
+    white-space: nowrap;
+}
+
+.help-section-title {
+    margin: 16px 0 6px;
+    font-size: 13px;
+}
+
+.help-section-title:first-child {
+    margin-top: 0;
+}
+
+.help-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+}
+
+.help-list li {
+    margin-bottom: 4px;
+}
+
+/* ==========================================================================
+   Tema CodeMirror
+   ========================================================================== */
+
+.cm-s-seratex.CodeMirror {
+    background: var(--editor-bg);
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: var(--editor-font-size, 14px);
+    line-height: 1.6;
+}
+
+.cm-s-seratex .CodeMirror-gutters {
+    border-right: 1px solid var(--border);
+    background: var(--editor-gutter);
+}
+
+.cm-s-seratex .CodeMirror-linenumber {
+    padding: 0 10px 0 6px;
+    color: var(--text-faint);
+}
+
+.cm-s-seratex .CodeMirror-cursor {
+    border-left: 2px solid var(--brand);
+}
+
+.cm-s-seratex .CodeMirror-selected,
+.cm-s-seratex.CodeMirror-focused .CodeMirror-selected {
+    background: var(--editor-selection);
+}
+
+.cm-s-seratex .CodeMirror-activeline-background {
+    background: var(--editor-line);
+}
+
+.cm-s-seratex .CodeMirror-matchingbracket {
+    color: var(--success) !important;
+    background: var(--success-soft);
+    border-radius: 2px;
+}
+
+.cm-s-seratex .CodeMirror-nonmatchingbracket {
+    color: var(--danger) !important;
+}
+
+[data-theme="dark"] .cm-s-seratex .cm-tag { color: #7cb7ff; }
+[data-theme="dark"] .cm-s-seratex .cm-atom { color: #e8b27a; }
+[data-theme="dark"] .cm-s-seratex .cm-keyword { color: #c79bff; }
+[data-theme="dark"] .cm-s-seratex .cm-variable-2 { color: #f2d48a; }
+[data-theme="dark"] .cm-s-seratex .cm-number { color: #ff9d7a; }
+[data-theme="dark"] .cm-s-seratex .cm-builtin { color: #6fdcc0; }
+[data-theme="dark"] .cm-s-seratex .cm-string { color: #a5d6a7; }
+[data-theme="dark"] .cm-s-seratex .cm-bracket { color: #9aa0a8; }
+[data-theme="dark"] .cm-s-seratex .cm-comment { color: #8a8f98; font-style: italic; }
+
+[data-theme="light"] .cm-s-seratex .cm-tag { color: #1d5fc4; }
+[data-theme="light"] .cm-s-seratex .cm-atom { color: #a35200; }
+[data-theme="light"] .cm-s-seratex .cm-keyword { color: #7c3aed; }
+[data-theme="light"] .cm-s-seratex .cm-variable-2 { color: #8a5d00; }
+[data-theme="light"] .cm-s-seratex .cm-number { color: #c2410c; }
+[data-theme="light"] .cm-s-seratex .cm-builtin { color: #0f766e; }
+[data-theme="light"] .cm-s-seratex .cm-string { color: #2e7d32; }
+[data-theme="light"] .cm-s-seratex .cm-bracket { color: #6b7079; }
+[data-theme="light"] .cm-s-seratex .cm-comment { color: #6a7079; font-style: italic; }
+
+.cm-s-seratex .cm-error {
+    color: var(--danger);
+    text-decoration: underline wavy var(--danger);
+}
+
+.cm-diagnostics {
+    width: 14px;
+}
+
+/* Penanda galat di samping nomor baris: status nyata, dibedakan bentuk. */
+.diag-marker {
+    /* unslop-anything-ignore status-dot */
+    width: 8px;
+    height: 8px;
+    margin: 7px 0 0 3px;
+    border-radius: 50%;
+    cursor: help;
+}
+
+.diag-marker.level-error {
+    background: var(--danger);
+}
+
+/* Bentuk ikut membedakan tingkat, bukan warna saja:
+   galat = bulat, peringatan = segitiga, tata letak = cincin. */
+.diag-marker.level-warning {
+    width: 10px;
+    height: 9px;
+    margin: 6px 0 0 2px;
+    border-radius: 0;
+    background: var(--warning);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.diag-marker.level-typesetting {
+    border: 2px solid var(--text-faint);
+    background: transparent;
+}
+
+.cm-line-error {
+    background: var(--danger-soft);
+}
+
+.cm-line-warning {
+    background: var(--warning-soft);
+}
+
+.cm-line-flash {
+    animation: line-flash 1.4s ease-out;
+}
+
+@keyframes line-flash {
+    0%,
+    40% {
+        background: rgba(255, 196, 0, 0.28);
+    }
+}
+
+.cm-snippet-field {
+    background: var(--brand-soft);
+    border-bottom: 1px dashed var(--brand);
+}
+
+/* Daftar pelengkapan otomatis */
+
+.CodeMirror-hints {
+    z-index: 130;
+    max-height: 300px;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+}
+
+.CodeMirror-hint {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    max-width: 460px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+li.CodeMirror-hint-active {
+    background: var(--brand-soft);
+    color: var(--text);
+}
+
+.hint-name {
+    font-family: var(--font-code);
+    font-size: 12.5px;
+}
+
+.hint-desc {
+    overflow: hidden;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+}
+
+.hint-tag {
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    color: var(--text-faint);
+    font-size: 10.5px;
+}
+
+/* Dialog cari/ganti bawaan CodeMirror */
+
+.CodeMirror-dialog {
+    padding: 6px 10px;
+    background: var(--panel);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+}
+
+.CodeMirror-dialog-top {
+    border-bottom: 1px solid var(--border);
+}
+
+.CodeMirror-dialog input {
+    width: 16em;
+    margin: 0 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-family: var(--font-code);
+}
+
+.CodeMirror-dialog button {
+    margin-left: 4px;
+    padding: 2px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.cm-searching {
+    background: rgba(255, 196, 0, 0.3);
+}

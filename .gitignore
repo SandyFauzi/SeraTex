@@ -1,0 +1,16 @@
+# Hasil setup (Python dan TeX Live portabel, sekitar 3,5 GB)
+runtime/
+
+# Proyek praktikan
+proyek/
+
+# Peluncur dan ZIP hasil build (lihat setup/peluncur/build.ps1 dan release.ps1)
+*.exe
+*.zip
+.release/
+
+# Sisa Python dan editor
+__pycache__/
+*.pyc
+.vscode/
+.unslop-anything/

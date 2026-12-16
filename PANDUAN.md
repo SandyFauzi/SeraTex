@@ -54,7 +54,9 @@ dipakai tanpa internet (lihat bagian 9).
 
 ### Cara B: pasang sendiri dari internet
 
-1. Bila berupa ZIP, **ekstrak seluruhnya** dahulu. Jangan menjalankan `SETUP` dari dalam ZIP.
+1. Unduh berkas `windows-x64.zip` terbaru dari
+   [halaman Releases](https://github.com/SandyFauzi/SeraTex/releases/latest), lalu **ekstrak
+   seluruhnya**. Jangan menjalankan `SETUP` dari dalam ZIP.
 2. Klik dua kali **`SETUP`** (berikon prisma).
 3. Tunggu. Bila laptop belum memiliki LaTeX, setup mengunduh sekitar 1,3 GB, jadi lamanya
    bergantung pada kecepatan internet; dengan koneksi biasa bisa memakan waktu puluhan

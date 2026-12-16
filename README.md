@@ -2,7 +2,7 @@
 
 A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the PDF on the right, the way Overleaf works, but on your own computer: no account, no upload, no internet after setup. It opens in your browser like Jupyter Notebook.
 
-[Download source ZIP](https://github.com/SandyFauzi/SeraTex/archive/refs/heads/main.zip) · [Guide (Indonesian)](PANDUAN.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
+[Download for Windows](https://github.com/SandyFauzi/SeraTex/releases/latest) · [Guide (Indonesian)](PANDUAN.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
 
 ![SeraTex editor with source and PDF side by side](docs/overview.png)
 
@@ -10,9 +10,12 @@ A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the 
 
 **Windows 10 or 11, 64-bit.**
 
-1. [Download the ZIP](https://github.com/SandyFauzi/SeraTex/archive/refs/heads/main.zip) and extract all of it to any folder.
-2. Double-click **`SETUP.bat`** and wait. SeraTex opens in your browser when it is done.
-3. From then on, double-click **`MULAI.bat`** to start.
+1. Open [Releases](https://github.com/SandyFauzi/SeraTex/releases/latest) and download the latest `windows-x64.zip` file.
+2. Extract all of it to any folder.
+3. Double-click **`SETUP.exe`** and wait. SeraTex opens in your browser when it is done.
+4. From then on, double-click **`SeraTex.exe`** to start.
+
+If your antivirus blocks the `.exe` files, use `SETUP.bat` and `MULAI.bat` instead. They do the same.
 
 Setup asks no questions. It skips what you already have and installs only what is missing:
 
@@ -27,7 +30,7 @@ With both present, setup takes seconds. Without LaTeX, it downloads about 1.3 GB
 
 Portable copies go in `runtime\` inside the SeraTex folder. The TeX Live installer cannot handle paths with spaces, so for those (and for long or OneDrive paths) TeX Live goes in `C:\ProgramData\SeraTex` instead. Setup does not change the registry or the system PATH and does not need administrator rights. To uninstall, delete the SeraTex folder, and `C:\ProgramData\SeraTex` if it exists.
 
-The scripts are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**.
+The programs are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**.
 
 ### A folder for computers without internet
 
@@ -73,7 +76,7 @@ python app\server.py
 # Options: --port 9000  --no-browser
 ```
 
-`SETUP.exe` and `SeraTex.exe` are optional launchers that do the same as the `.bat` files. They are not stored in this repository. Build them with the C# compiler that ships with Windows:
+`SETUP.exe` and `SeraTex.exe` are optional launchers that do the same as the `.bat` files. They are included in the release ZIP but not stored in this repository. Build them with the C# compiler that ships with Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup\peluncur\build.ps1

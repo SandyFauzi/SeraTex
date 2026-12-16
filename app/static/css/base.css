@@ -39,6 +39,17 @@
     --editor-selection: rgba(138, 180, 255, 0.24);
     --pdf-bg: #0b0c0e;
 
+    /* Warna peserta yang menyunting bersama. */
+    --person-text: #111214;
+    --person-0: #7fb0ff;
+    --person-1: #f3a06b;
+    --person-2: #6fd49a;
+    --person-3: #e29bf0;
+    --person-4: #f58a8a;
+    --person-5: #62cfe0;
+    --person-6: #e3c25a;
+    --person-7: #b3a6ff;
+
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
@@ -78,6 +89,16 @@
     --editor-line: rgba(0, 0, 0, 0.03);
     --editor-selection: rgba(47, 111, 222, 0.18);
     --pdf-bg: #e9e9e6;
+
+    --person-text: #ffffff;
+    --person-0: #2460d6;
+    --person-1: #b4400b;
+    --person-2: #15783a;
+    --person-3: #9b1fb0;
+    --person-4: #b91c1c;
+    --person-5: #0c6c86;
+    --person-6: #7d4a0a;
+    --person-7: #4f46e5;
 
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
     --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.08);

@@ -85,6 +85,12 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 PORT_ATTEMPTS = 20
 
+# Server kedua yang hanya terbuka selama ada proyek yang dibagikan lewat
+# jaringan lokal (lihat sharing.py).
+SHARE_HOST = "0.0.0.0"
+SHARE_PORT = 8790
+DISCOVERY_PORT = 8790
+
 COMPILE_TIMEOUT_SECONDS = 240
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 

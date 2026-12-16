@@ -309,3 +309,56 @@
         display: none;
     }
 }
+
+/* Bergabung ke proyek bersama */
+
+.nearby-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nearby-project {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.join-page {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.join-card {
+    width: min(380px, 100%);
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+}
+
+.join-card h1 {
+    margin: 20px 0 18px;
+    font-size: 20px;
+    font-weight: 650;
+}
+
+.join-card .input {
+    height: 38px;
+}
+
+.join-code {
+    font-family: var(--font-code);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.join-card .btn {
+    height: 38px;
+    margin-top: 10px;
+}
+
+.join-error {
+    margin: 0;
+    color: var(--danger);
+}

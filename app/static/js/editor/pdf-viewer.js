@@ -2,6 +2,8 @@
 
 import * as pdfjsLib from "/static/vendor/pdfjs/pdf.min.mjs";
 
+import { PdfTextSelection } from "./pdf-text-selection.js";
+
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/vendor/pdfjs/pdf.worker.min.mjs";
 
 // pdf.js memakai 1 unit = 1 point (1/72 inci); layar memakai 96 piksel per inci.
@@ -23,6 +25,7 @@ export class PdfViewer {
         this.onZoomChange = options.onZoomChange;
 
         this.pagesHost = this.viewport.querySelector(".pdf-pages");
+        this.textSelection = new PdfTextSelection(this.viewport);
         this.pdf = null;
         this.pages = [];
         this.visible = new Set();
@@ -30,6 +33,7 @@ export class PdfViewer {
         this.fitWidth = localStorage.getItem("seratex-pdf-fit") !== "0";
         this.inverted = localStorage.getItem("seratex-pdf-invert") === "1";
         this.currentPage = 0;
+        this.reportedTotal = 0;
         this.loadToken = 0;
 
         this.observer = new IntersectionObserver((entries) => this.onIntersection(entries), {
@@ -84,6 +88,7 @@ export class PdfViewer {
                 canvas: null,
                 renderedScale: 0,
                 renderTask: null,
+                hasText: false,
             });
         }
 
@@ -108,6 +113,9 @@ export class PdfViewer {
         const anchorIndex = Math.min(anchor.pageIndex, pages.length - 1);
         const preRender = [anchorIndex, anchorIndex + 1].filter((index) => index >= 0 && index < pages.length);
         await Promise.all(preRender.map((index) => this.renderPage(pages[index])));
+
+        // Halaman tidak ditukar selagi pengguna menyeret untuk memilih teks.
+        await this.textSelection.whenPointerReleased();
 
         if (token !== this.loadToken) {
             pdf.destroy();
@@ -153,6 +161,7 @@ export class PdfViewer {
 
         this.emptyState.hidden = false;
         this.currentPage = 0;
+        this.reportedTotal = 0;
 
         if (this.onPageChange) {
             this.onPageChange(0, 0);
@@ -178,6 +187,9 @@ export class PdfViewer {
     sizePage(pageInfo) {
         pageInfo.wrapper.style.width = `${Math.floor(pageInfo.widthPt * this.cssScale)}px`;
         pageInfo.wrapper.style.height = `${Math.floor(pageInfo.heightPt * this.cssScale)}px`;
+
+        // Dipakai lapisan teks pdf.js untuk menyesuaikan ukuran huruf.
+        pageInfo.wrapper.style.setProperty("--scale-factor", String(this.cssScale));
     }
 
     // -----------------------------------------------------------------------
@@ -244,6 +256,21 @@ export class PdfViewer {
         pageInfo.renderedScale = scale;
         pageInfo.canvas.replaceWith(canvas);
         pageInfo.canvas = canvas;
+
+        if (!pageInfo.hasText) {
+            pageInfo.hasText = true;
+            await this.addText(pageInfo);
+        }
+    }
+
+    async addText(pageInfo) {
+        try {
+            await this.textSelection.addTo(pageInfo.wrapper, pageInfo.page);
+        } catch (error) {
+            // Dokumen bisa sudah diganti kompilasi berikutnya. Gambar
+            // halamannya tetap tampil walau teksnya gagal dimuat.
+            console.warn("The PDF text could not be loaded.", error);
+        }
     }
 
     cancelRenders(pages) {
@@ -305,8 +332,10 @@ export class PdfViewer {
             }
         }
 
-        if (current !== this.currentPage) {
+        // Jumlah halaman bisa berubah walau halaman yang dilihat tetap.
+        if (current !== this.currentPage || this.pages.length !== this.reportedTotal) {
             this.currentPage = current;
+            this.reportedTotal = this.pages.length;
 
             if (this.onPageChange) {
                 this.onPageChange(current, this.pages.length);

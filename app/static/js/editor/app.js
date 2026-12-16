@@ -17,9 +17,12 @@ import { setupAutocomplete, showCompletions } from "./autocomplete.js";
 import { Diagnostics } from "./diagnostics.js";
 import { FileTree } from "./file-tree.js";
 import { countWords, hasPackage, packageInsertLine } from "./latex-context.js";
+import { REMOTE_ORIGIN } from "./live-document.js";
+import { LiveSession } from "./live-session.js";
 import { LogPanel } from "./log-panel.js";
 import { OutlinePanel } from "./outline.js";
 import { PdfViewer } from "./pdf-viewer.js";
+import { renderPeople, showSharingDialog, showStartSharingDialog } from "./share-dialog.js";
 import { clearSnippet, insertSnippet, nextSnippetField, watchSnippetCursor } from "./snippets.js";
 import { buildToolbar } from "./toolbar.js";
 
@@ -46,6 +49,11 @@ const app = {
     currentPath: null,
     previousTextPath: null,
     engineAvailable: true,
+
+    // Sesi bersama, atau null bila proyek tidak sedang dibagikan.
+    live: null,
+    isGuest: false,
+    isRemoteCompiling: false,
 
     cm: null,
     toolbar: null,
@@ -86,6 +94,8 @@ const dom = {
     pageTotal: document.getElementById("page-total"),
     zoomLabel: document.getElementById("zoom-label"),
     uploadInput: document.getElementById("upload-input"),
+    people: document.getElementById("people"),
+    shareButton: document.getElementById("share-button"),
     workspace: document.getElementById("workspace"),
 };
 
@@ -103,6 +113,10 @@ function isTextPath(path) {
 }
 
 function anyDirty() {
+    if (app.live) {
+        return app.live.hasUnsent;
+    }
+
     for (const entry of app.docs.values()) {
         if (!entry.doc.isClean(entry.savedGeneration)) {
             return true;
@@ -127,11 +141,20 @@ function setSaveStatus(state, detail = "") {
         node.title = detail;
     } else {
         node.innerHTML = `${icon("check")}<span>Saved</span>`;
-        node.title = "All changes are saved on this computer";
+        node.title = app.isGuest
+            ? "All changes are saved on the host's computer"
+            : "All changes are saved on this computer";
     }
 }
 
 function refreshSaveStatus() {
+    if (app.live && !app.live.isConnected) {
+        dom.saveStatus.classList.add("is-error");
+        dom.saveStatus.textContent = "Reconnecting...";
+        dom.saveStatus.title = "You can keep typing. Your changes are sent once the connection is back.";
+        return;
+    }
+
     setSaveStatus(anyDirty() ? "dirty" : "saved");
 }
 
@@ -149,26 +172,39 @@ async function loadDoc(path) {
         savedGeneration: doc.changeGeneration(),
         saveTimer: null,
         savingPromise: null,
+        liveDocument: null,
     };
 
-    doc.on("change", () => onDocChange(entry));
+    doc.on("change", (_, change) => onDocChange(entry, change));
     app.docs.set(path, entry);
+
+    if (app.live) {
+        entry.liveDocument = app.live.attach(doc, data);
+    }
+
     return entry;
 }
 
-function onDocChange(entry) {
-    setSaveStatus("dirty");
+function onDocChange(entry, change) {
+    if (entry.path === app.currentPath) {
+        scheduleStatusUpdate();
+    }
 
-    window.clearTimeout(entry.saveTimer);
-    entry.saveTimer = window.setTimeout(() => saveDoc(entry.path).catch(() => {}), AUTOSAVE_DELAY);
+    // Suntingan orang lain sudah disimpan server, dan laptop merekalah yang
+    // meminta kompilasi.
+    if (change.origin === REMOTE_ORIGIN) {
+        return;
+    }
+
+    if (!app.live) {
+        setSaveStatus("dirty");
+        window.clearTimeout(entry.saveTimer);
+        entry.saveTimer = window.setTimeout(() => saveDoc(entry.path).catch(() => {}), AUTOSAVE_DELAY);
+    }
 
     if (app.settings && app.settings.auto_compile && app.engineAvailable) {
         window.clearTimeout(app.compileTimer);
         app.compileTimer = window.setTimeout(() => compile({ manual: false }), AUTOCOMPILE_DELAY);
-    }
-
-    if (entry.path === app.currentPath) {
-        scheduleStatusUpdate();
     }
 }
 
@@ -176,6 +212,11 @@ async function saveDoc(path) {
     const entry = app.docs.get(path);
 
     if (!entry) {
+        return;
+    }
+
+    if (app.live) {
+        await app.live.whenSynced();
         return;
     }
 
@@ -214,6 +255,12 @@ async function saveDoc(path) {
         }
     } catch (error) {
         setSaveStatus("error", error.message);
+
+        // Proyek dibagikan dari tab lain.
+        if (error.status === 409) {
+            toast(error.message, "warning", 8000);
+        }
+
         throw error;
     }
 }
@@ -315,6 +362,11 @@ async function openFile(path) {
 
     app.currentPath = path;
     app.previousTextPath = path;
+
+    if (app.live) {
+        app.live.setCurrent(entry.liveDocument);
+    }
+
     app.diagnostics.showForFile(path);
     app.fileTree.setActive(path);
     localStorage.setItem(`seratex-open-${app.projectId}`, path);
@@ -387,8 +439,9 @@ function updateCursorStatus() {
 // Kompilasi dan PDF
 // ===========================================================================
 
-function setCompileButton(busy) {
+function setCompileButton() {
     const button = dom.compileButton;
+    const busy = app.compiling || app.isRemoteCompiling;
     button.classList.toggle("is-busy", busy);
 
     if (busy) {
@@ -418,27 +471,12 @@ async function compile({ manual = true } = {}) {
     }
 
     app.compiling = true;
-    setCompileButton(true);
+    setCompileButton();
 
     try {
         await saveAll();
-        const result = await sendJson("POST", projectUrl(app.projectId, "/compile"));
-        app.lastResult = result;
-
-        app.logPanel.update(result);
-        app.diagnostics.setEntries(result.entries);
-
-        if (app.currentPath && isTextPath(app.currentPath)) {
-            app.diagnostics.showForFile(app.currentPath);
-        }
-
-        const seconds = (result.duration_ms / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 });
-        dom.compileButton.title = `Last compilation: ${seconds} s (Ctrl+S or Ctrl+Enter)`;
-
-        if (result.pdf && result.pdf_version !== app.pdfVersion) {
-            app.pdfVersion = result.pdf_version;
-            await loadPdf();
-        }
+        const result = await sendJson("POST", projectUrl(app.projectId, "/compile"), { manual });
+        await showCompileResult(result);
 
         if (result.status === "failed" && manual) {
             app.logPanel.show();
@@ -447,7 +485,7 @@ async function compile({ manual = true } = {}) {
         toast(error.message, "error", 5000);
     } finally {
         app.compiling = false;
-        setCompileButton(false);
+        setCompileButton();
 
         if (app.compileQueued) {
             const queuedManual = app.compileQueuedManual;
@@ -455,6 +493,24 @@ async function compile({ manual = true } = {}) {
             app.compileQueuedManual = false;
             compile({ manual: queuedManual });
         }
+    }
+}
+
+async function showCompileResult(result) {
+    app.lastResult = result;
+    app.logPanel.update(result);
+    app.diagnostics.setEntries(result.entries);
+
+    if (app.currentPath && isTextPath(app.currentPath)) {
+        app.diagnostics.showForFile(app.currentPath);
+    }
+
+    const seconds = (result.duration_ms / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 });
+    dom.compileButton.title = `Last compilation: ${seconds} s (Ctrl+S or Ctrl+Enter)`;
+
+    if (result.pdf && result.pdf_version !== app.pdfVersion) {
+        app.pdfVersion = result.pdf_version;
+        await loadPdf();
     }
 }
 
@@ -593,7 +649,11 @@ async function uploadFiles(files, folder = "") {
         try {
             const result = await sendRaw("POST", url, file, file.type || "application/octet-stream");
             saved.push(result.path);
-            app.docs.delete(result.path);
+
+            // Saat bersama, isi barunya datang sebagai suntingan biasa.
+            if (!app.live) {
+                app.docs.delete(result.path);
+            }
         } catch (error) {
             toast(`${file.name}: ${error.message}`, "error");
         }
@@ -759,6 +819,211 @@ async function ensurePackage(packageName) {
 }
 
 // ===========================================================================
+// Menyunting bersama lewat jaringan lokal
+// ===========================================================================
+
+function currentLiveDocument() {
+    const entry = app.docs.get(app.currentPath);
+    return entry ? entry.liveDocument : null;
+}
+
+function undoLive() {
+    currentLiveDocument()?.undo();
+    app.cm.scrollIntoView(null);
+}
+
+function redoLive() {
+    currentLiveDocument()?.redo();
+    app.cm.scrollIntoView(null);
+}
+
+/** Menyambungkan editor ke sesi bersama, termasuk berkas yang sudah terbuka. */
+async function startLive() {
+    app.live = new LiveSession(app.projectId, {
+        onStatus: () => setSaveStatusForLive(),
+        onPeople: (people) => renderPeople(dom.people, people, app.live.clientId, goToPerson),
+        onFiles: () => refreshAfterRemoteFileChange(),
+        onSettings: (settings) => applyRemoteSettings(settings),
+        onRenamed: (from, to) => {
+            renameDocEntries(from, to);
+            updateStatusNow();
+        },
+        onDeleted: (path) => closeDeletedFile(path),
+        onCompile: (running, result) => onRemoteCompile(running, result),
+        onReloaded: (path) => toast(`${path} was reloaded from the host.`, "warning", 5000),
+        onEnded: () => onSharingEnded(),
+        pathOf: (document) => {
+            const entry = [...app.docs.values()].find((item) => item.liveDocument === document);
+            return entry.path;
+        },
+    });
+
+    // Riwayat undo bawaan ikut membatalkan ketikan orang lain.
+    app.cm.undo = undoLive;
+    app.cm.redo = redoLive;
+    app.cm.undoSelection = undoLive;
+    app.cm.redoSelection = redoLive;
+
+    for (const entry of app.docs.values()) {
+        window.clearTimeout(entry.saveTimer);
+        const url = withQuery(projectUrl(app.projectId, "/file"), { path: entry.path });
+        entry.liveDocument = app.live.attach(entry.doc, await getJson(url));
+    }
+
+    app.live.setCurrent(currentLiveDocument());
+    app.live.connect();
+    updateShareButton();
+}
+
+function setSaveStatusForLive() {
+    if (app.live.isConnected && app.live.hasUnsent) {
+        setSaveStatus("saving");
+    } else {
+        refreshSaveStatus();
+    }
+}
+
+function updateShareButton() {
+    const label = app.live ? "Shared" : "Share";
+    dom.shareButton.innerHTML = `${icon("people")}<span>${label}</span>`;
+    dom.shareButton.classList.toggle("is-open", app.live !== null);
+    dom.shareButton.hidden = app.isGuest;
+
+    // Skrip Lua bisa mengubah berkas di laptop pembagi.
+    const luaOption = dom.engineSelect.querySelector('option[value="lualatex"]');
+    luaOption.disabled = app.live !== null;
+}
+
+async function onShareButton() {
+    try {
+        if (app.live) {
+            const shouldStop = await showSharingDialog(app.projectId);
+
+            if (shouldStop) {
+                await app.live.whenSynced();
+                await sendJson("DELETE", projectUrl(app.projectId, "/share"));
+                app.live?.end();
+            }
+
+            return;
+        }
+
+        await saveAll();
+        const started = await showStartSharingDialog(app.projectId, app.settings);
+
+        if (started) {
+            await startLive();
+            const project = await getJson(projectUrl(app.projectId));
+            app.settings = project.settings;
+            await onShareButton();
+        }
+    } catch (error) {
+        toast(error.message, "error", 6000);
+    }
+}
+
+async function goToPerson(person) {
+    if (!person.cursor || person.client === app.live.clientId) {
+        return;
+    }
+
+    const target = await getJson(withQuery(projectUrl(app.projectId, "/live/document"), {
+        document: person.cursor.document,
+    }));
+    await openFile(target.path);
+
+    const latest = app.live?.people.get(person.client);
+
+    if (latest?.cursor) {
+        const position = currentLiveDocument().toLocalPosition(latest.cursor.head);
+        jumpToLine(position.line);
+    }
+}
+
+async function refreshAfterRemoteFileChange() {
+    try {
+        await refreshTree();
+        refreshReferences();
+    } catch {
+        // Dicoba lagi pada perubahan berikutnya atau saat jendela difokuskan.
+    }
+}
+
+function applyRemoteSettings(settings) {
+    app.settings = settings;
+    applySettingsToUi();
+    app.fileTree.update(app.tree, settings.main);
+    app.fileTree.setActive(app.currentPath);
+}
+
+async function closeDeletedFile(path) {
+    const current = app.currentPath || "";
+    const wasOpen = current === path || current.startsWith(path + "/");
+    forgetDocEntries(path);
+
+    if (wasOpen) {
+        toast(`${path} was deleted by someone else.`, "info", 5000);
+        await openFile(app.settings.main);
+    }
+}
+
+async function onRemoteCompile(running, result) {
+    app.isRemoteCompiling = running;
+    setCompileButton();
+
+    if (result) {
+        await showCompileResult(result);
+    }
+}
+
+function onSharingEnded() {
+    app.live = null;
+    app.isRemoteCompiling = false;
+    setCompileButton();
+    dom.people.hidden = true;
+    window.clearTimeout(app.compileTimer);
+
+    delete app.cm.undo;
+    delete app.cm.redo;
+    delete app.cm.undoSelection;
+    delete app.cm.redoSelection;
+
+    if (app.isGuest) {
+        closeGuestEditor();
+        return;
+    }
+
+    for (const entry of app.docs.values()) {
+        const hadUnsent = entry.liveDocument.hasUnsent;
+        entry.liveDocument = null;
+        entry.doc.clearHistory();
+        entry.savedGeneration = hadUnsent ? -1 : entry.doc.changeGeneration();
+        saveDoc(entry.path).catch(() => {});
+    }
+
+    updateShareButton();
+    refreshSaveStatus();
+    toast("Sharing stopped. Only you can edit this project now.", "info");
+}
+
+function closeGuestEditor() {
+    app.cm.setOption("readOnly", true);
+    app.docs.clear();
+    dom.compileButton.disabled = true;
+    dom.saveStatus.textContent = "Sharing ended";
+
+    openModal({
+        title: "Sharing has ended",
+        body: element("p", {
+            className: "modal-message",
+            text: "The host stopped sharing this project. The text stays here until you close this page, "
+                + "so you can still copy it.",
+        }),
+        actions: [{ label: "OK", value: "ok", kind: "primary" }],
+    });
+}
+
+// ===========================================================================
 // Pengaturan proyek
 // ===========================================================================
 
@@ -820,7 +1085,8 @@ async function showSettingsDialog() {
     const engineSelect = element("select", { className: "select" });
 
     for (const [value, label] of Object.entries(ENGINE_LABELS)) {
-        engineSelect.appendChild(element("option", { value, text: label }));
+        const disabled = app.live !== null && value === "lualatex";
+        engineSelect.appendChild(element("option", { value, text: label, disabled }));
     }
 
     engineSelect.value = app.settings.engine;
@@ -857,7 +1123,7 @@ async function showSettingsDialog() {
             autoCheckbox,
             element("span", { text: "Compile automatically after you stop typing" }),
         ]),
-        element("label", { className: "checkbox-row" }, [
+        element("label", { className: "checkbox-row", hidden: app.live !== null }, [
             shellCheckbox,
             element("span", {}, [
                 "Allow shell-escape ",
@@ -973,6 +1239,8 @@ function showHelpDialog() {
                 <li>Inside <code>\\ref{</code> or <code>\\cite{</code>, labels and citation keys are suggested automatically.</li>
                 <li>Drag images from Windows Explorer onto the Files panel to upload them.</li>
                 <li>Click an error in the Log panel to go straight to its line.</li>
+                <li>Select text in the PDF to copy it, or double-click it to go to the source.</li>
+                <li>Click Share to edit together with people on the same WiFi or hotspot.</li>
                 <li>Projects from Overleaf or Prism can be imported as a ZIP from the projects page.</li>
             </ul>`,
     });
@@ -1195,7 +1463,10 @@ function createEditor() {
     setupAutocomplete(app.cm, app);
     watchSnippetCursor(app.cm);
 
-    app.cm.on("cursorActivity", () => updateCursorStatus());
+    app.cm.on("cursorActivity", () => {
+        updateCursorStatus();
+        app.live?.scheduleCursor();
+    });
 }
 
 function setupChrome() {
@@ -1213,8 +1484,10 @@ function setupChrome() {
     document.getElementById("zoom-in").innerHTML = icon("zoomIn");
     document.getElementById("zoom-out").innerHTML = icon("zoomOut");
     document.getElementById("invert-pdf").innerHTML = icon("contrast");
-    setCompileButton(false);
+    setCompileButton();
     setSaveStatus("saved");
+    updateShareButton();
+    dom.shareButton.addEventListener("click", onShareButton);
 
     const themeButton = document.getElementById("theme-button");
     const updateThemeIcon = () => {
@@ -1312,6 +1585,12 @@ function setupChrome() {
             return;
         }
 
+        if (app.live) {
+            event.preventDefault();
+            event.returnValue = "";
+            return;
+        }
+
         // Kirim simpanan terakhir; keepalive membuat request tetap jalan
         // walau halaman ditutup.
         for (const entry of app.docs.values()) {
@@ -1384,11 +1663,18 @@ async function init() {
     try {
         project = await getJson(projectUrl(app.projectId));
     } catch (error) {
+        // Tamu yang belum memasukkan kode, atau kodenya sudah tidak berlaku.
+        if (error.status === 401) {
+            window.location.replace("/join");
+            return;
+        }
+
         toast(error.message, "error", 8000);
         dom.projectName.textContent = "Project not found";
         return;
     }
 
+    app.isGuest = project.guest;
     app.settings = project.settings;
     app.tree = project.tree;
     app.pdfVersion = project.pdf_version;
@@ -1405,6 +1691,15 @@ async function init() {
 
     if (!app.engineAvailable) {
         showEngineMissing();
+    }
+
+    if (app.isGuest) {
+        document.getElementById("brand-link").removeAttribute("href");
+        document.getElementById("brand-link").removeAttribute("title");
+    }
+
+    if (project.live) {
+        await startLive();
     }
 
     const lastOpened = localStorage.getItem(`seratex-open-${app.projectId}`);

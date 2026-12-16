@@ -23,6 +23,9 @@ SETTINGS_FILE_NAME = "pengaturan.json"
 BUILD_DIR_NAME = "build"
 FILE_TRASH_DIR_NAME = "sampah"
 
+REPLACE_ATTEMPTS = 10
+REPLACE_PAUSE_SECONDS = 0.05
+
 ENGINES = ("pdflatex", "xelatex", "lualatex")
 
 TEXT_EXTENSIONS = {
@@ -32,6 +35,10 @@ TEXT_EXTENSIONS = {
 }
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".gif", ".bmp"}
+
+# Di Windows, latexmk menjalankan pdflatex.exe atau biber.exe yang ada di
+# folder proyek, bukan yang asli. Karena itu berkas program ditolak.
+PROGRAM_EXTENSIONS = {".exe", ".com", ".bat", ".cmd", ".dll"}
 
 PROJECT_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 FORBIDDEN_NAME_CHARS = re.compile(r'[<>:"|?*\x00-\x1f]')
@@ -140,6 +147,15 @@ def to_relative(project_dir, absolute_path):
     return relative.replace("\\", "/")
 
 
+def is_program_file(path):
+    return os.path.splitext(path)[1].lower() in PROGRAM_EXTENSIONS
+
+
+def refuse_program_file(relative_path):
+    if is_program_file(relative_path or ""):
+        raise ApiError(400, "Program files (.exe, .bat, .cmd, .com, .dll) cannot be added to a project.")
+
+
 def is_text_file(path):
     name = os.path.basename(path).lower()
     extension = os.path.splitext(name)[1]
@@ -160,6 +176,7 @@ def default_settings(name):
         "main": "main.tex",
         "engine": "pdflatex",
         "shell_escape": False,
+        "ignore_latexmkrc": False,
         "auto_compile": True,
         "created": int(time.time()),
     }
@@ -220,6 +237,11 @@ def update_settings(project_dir, changes):
     if "shell_escape" in changes:
         settings["shell_escape"] = bool(changes["shell_escape"])
 
+        # Menyalakan shell-escape berarti isi proyek dipercaya, termasuk
+        # latexmkrc yang tadinya diabaikan karena proyek pernah dibagikan.
+        if settings["shell_escape"]:
+            settings["ignore_latexmkrc"] = False
+
     if "auto_compile" in changes:
         settings["auto_compile"] = bool(changes["auto_compile"])
 
@@ -230,6 +252,29 @@ def update_settings(project_dir, changes):
         clear_build(project_dir)
 
     return settings
+
+
+def prepare_for_sharing(project_dir):
+    """
+    Mematikan hal-hal yang bisa menjalankan perintah di laptop pembagi.
+
+    Tetap mati setelah berbagi selesai, sebab tamu mungkin sudah mengubah
+    isi dokumen. Pemilik menyalakannya lagi lewat Project settings.
+    """
+    settings = load_settings(project_dir)
+    check_shared_settings(settings)
+    settings["shell_escape"] = False
+    settings["ignore_latexmkrc"] = True
+    save_settings(project_dir, settings)
+
+
+def check_shared_settings(changes):
+    if changes.get("engine") == "lualatex":
+        raise ApiError(
+            400,
+            "LuaLaTeX cannot be used in a shared project, because Lua code in a document "
+            "can change files on the host's computer. Choose XeLaTeX or pdfLaTeX instead.",
+        )
 
 
 def clear_build(project_dir):
@@ -287,7 +332,7 @@ def list_templates():
         return templates
 
     for entry in sorted(os.scandir(config.TEMPLATES_DIR), key=lambda item: item.name):
-        info_path = os.path.join(entry.path, "templat.json")
+        info_path = os.path.join(entry.path, "template.json")
 
         if not entry.is_dir() or not os.path.isfile(info_path):
             continue
@@ -309,7 +354,7 @@ def create_project(name, template_id):
         raise ApiError(400, "The project name cannot be empty.")
 
     template_dir = os.path.join(config.TEMPLATES_DIR, template_id or "")
-    template_info_path = os.path.join(template_dir, "templat.json")
+    template_info_path = os.path.join(template_dir, "template.json")
 
     if not template_id or not os.path.isfile(template_info_path):
         raise ApiError(400, "Template not found.")
@@ -323,7 +368,7 @@ def create_project(name, template_id):
     shutil.copytree(
         template_dir,
         project_dir,
-        ignore=shutil.ignore_patterns("templat.json"),
+        ignore=shutil.ignore_patterns("template.json"),
     )
 
     settings = default_settings(name[:120])
@@ -407,15 +452,15 @@ def read_text_file(project_dir, relative_path):
         raise ApiError(400, "This is not a text file.")
 
     with open(path, "rb") as text_file:
-        raw = text_file.read()
+        return decode_text(text_file.read())
 
+
+def decode_text(raw):
     try:
-        content = raw.decode("utf-8")
+        return raw.decode("utf-8")
     except UnicodeDecodeError:
         # Berkas lama dari editor Windows sering memakai Latin-1/CP1252.
-        content = raw.decode("cp1252", errors="replace")
-
-    return content
+        return raw.decode("cp1252", errors="replace")
 
 
 def write_text_file(project_dir, relative_path, content):
@@ -428,6 +473,18 @@ def write_text_file(project_dir, relative_path, content):
 
     with open(temporary_path, "w", encoding="utf-8", newline="") as text_file:
         text_file.write(content)
+
+    _replace_file(temporary_path, path)
+
+
+def _replace_file(temporary_path, path):
+    """Windows menolak mengganti berkas yang sedang dibaca program lain."""
+    for _ in range(REPLACE_ATTEMPTS):
+        try:
+            os.replace(temporary_path, path)
+            return
+        except PermissionError:
+            time.sleep(REPLACE_PAUSE_SECONDS)
 
     os.replace(temporary_path, path)
 
@@ -443,6 +500,7 @@ def read_binary_file(project_dir, relative_path):
 
 
 def create_entry(project_dir, relative_path, kind):
+    refuse_program_file(relative_path)
     path = resolve_project_path(project_dir, relative_path)
 
     if os.path.exists(path):
@@ -459,6 +517,7 @@ def create_entry(project_dir, relative_path, kind):
 
 
 def rename_entry(project_dir, old_relative, new_relative):
+    refuse_program_file(new_relative)
     old_path = resolve_project_path(project_dir, old_relative)
     new_path = resolve_project_path(project_dir, new_relative)
 
@@ -505,6 +564,7 @@ def save_upload(project_dir, relative_path, data):
     if len(data) > config.MAX_UPLOAD_BYTES:
         raise ApiError(413, "The file is too large.")
 
+    refuse_program_file(relative_path)
     path = resolve_project_path(project_dir, relative_path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
@@ -606,6 +666,8 @@ def import_zip(data, name):
 
             if not relative or relative.split("/")[0] == INTERNAL_DIR_NAME:
                 continue
+
+            refuse_program_file(relative)
 
             # resolve_project_path menolak path berbahaya seperti '../../x'.
             target = resolve_project_path(project_dir, relative)

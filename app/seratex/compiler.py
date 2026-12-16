@@ -91,8 +91,22 @@ def _build_command(latexmk, settings, build_relative):
     if settings.get("shell_escape"):
         command.append("-shell-escape")
 
+    if settings.get("ignore_latexmkrc"):
+        command.insert(1, "-norc")
+
     command.append(settings["main"])
     return command
+
+
+def _refuse_planted_programs(project_dir):
+    """Penjelasannya ada di projects.PROGRAM_EXTENSIONS."""
+    for name in os.listdir(project_dir):
+        if projects.is_program_file(name):
+            raise ApiError(
+                400,
+                f"The project folder contains a program file ('{name}') that LaTeX could run "
+                "by mistake. Delete it, then compile again.",
+            )
 
 
 def compile_project(project_id):
@@ -110,6 +124,8 @@ def compile_project(project_id):
 
     if not os.path.isfile(main_path):
         raise ApiError(400, f"Main file '{settings['main']}' not found. Choose another one in Settings.")
+
+    _refuse_planted_programs(project_dir)
 
     latexmk = config.find_program("latexmk")
     paths = output_paths(project_dir, settings)

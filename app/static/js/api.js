@@ -3,6 +3,15 @@
 
 const WRITE_HEADERS = { "X-SeraTex": "1" };
 
+/** Penanda tab ini selama menyunting bersama, atau null bila tidak sedang bersama. */
+export function setClientId(clientId) {
+    if (clientId) {
+        WRITE_HEADERS["X-SeraTex-Client"] = clientId;
+    } else {
+        delete WRITE_HEADERS["X-SeraTex-Client"];
+    }
+}
+
 export class ApiError extends Error {
     constructor(message, status) {
         super(message);

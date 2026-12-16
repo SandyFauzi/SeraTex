@@ -23,6 +23,7 @@ sys.path.insert(0, APP_DIR)
 
 from seratex import VERSION  # noqa: E402
 from seratex import config  # noqa: E402
+from seratex import sharing  # noqa: E402
 from seratex.handler import create_server  # noqa: E402
 
 
@@ -72,6 +73,7 @@ def main():
     except KeyboardInterrupt:
         print("\nSeraTex stopped.")
     finally:
+        sharing.stop_all()
         server.server_close()
 
 

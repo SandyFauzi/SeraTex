@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Join a project - SeraTex</title>
+    <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("seratex-theme")
+            || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    </script>
+</head>
+<body class="join-page">
+    <main class="join-card">
+        <div class="dash-brand" id="brand"></div>
+        <h1>Join a shared project</h1>
+        <form class="form-stack" id="join-form">
+            <label class="field-label" for="name-input">Your name</label>
+            <input class="input" id="name-input" type="text" maxlength="40" autocomplete="name" placeholder="Guest">
+            <label class="field-label" for="code-input">Access code</label>
+            <input class="input join-code" id="code-input" type="text" maxlength="6" autocomplete="off" spellcheck="false" required>
+            <p class="join-error" id="join-error" role="alert" hidden></p>
+            <button class="btn btn-primary" id="join-button" type="submit">Join</button>
+        </form>
+    </main>
+
+    <script type="module" src="/static/js/join.js"></script>
+</body>
+</html>

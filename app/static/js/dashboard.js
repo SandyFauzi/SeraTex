@@ -41,6 +41,7 @@ function setupChrome() {
     document.getElementById("search-icon").outerHTML = icon("search");
     document.getElementById("new-button").innerHTML = `${icon("plus")}<span>New project</span>`;
     document.getElementById("import-button").innerHTML = `${icon("upload")}<span>Import ZIP</span>`;
+    document.getElementById("join-button").innerHTML = `${icon("people")}<span>Join</span>`;
     document.getElementById("shutdown-button").innerHTML = `${icon("power")}<span>Shut down</span>`;
     updateThemeButton();
 
@@ -51,6 +52,7 @@ function setupChrome() {
 
     document.getElementById("new-button").addEventListener("click", showNewProjectDialog);
     document.getElementById("import-button").addEventListener("click", () => importInput.click());
+    document.getElementById("join-button").addEventListener("click", showJoinDialog);
     document.getElementById("shutdown-button").addEventListener("click", shutdownServer);
 
     importInput.addEventListener("change", () => {
@@ -155,7 +157,7 @@ function renderProjectRow(project) {
     row.innerHTML = `
         <div class="project-title">
             <a class="project-name project-link" href="${projectPageUrl(project.id)}">${escapeHtml(project.name)}</a>
-            <div class="project-main">${escapeHtml(project.main)}</div>
+            <div class="project-main">${escapeHtml(project.main)}${project.shared ? " - shared" : ""}</div>
         </div>
         <div class="project-meta">${ENGINE_LABELS[project.engine] || escapeHtml(project.engine)}</div>
         <div class="project-meta">${formatRelativeTime(project.modified)}</div>`;
@@ -268,6 +270,67 @@ async function showNewProjectDialog() {
     } catch (error) {
         toast(error.message, "error");
     }
+}
+
+/** Mencari proyek yang dibagikan laptop lain di jaringan yang sama. */
+function showJoinDialog() {
+    const results = element("div", { className: "nearby-list", "aria-live": "polite" });
+
+    const search = async () => {
+        searchButton.disabled = true;
+        results.replaceChildren(element("p", { className: "field-hint" }, [
+            element("span", { className: "spinner" }),
+            " Looking for shared projects on this network...",
+        ]));
+
+        try {
+            const { nearby } = await getJson("/api/nearby");
+            results.replaceChildren(...nearby.map(renderNearbyProject));
+
+            if (nearby.length === 0) {
+                results.appendChild(element("p", {
+                    className: "modal-message",
+                    text: "No shared projects found.",
+                }));
+            }
+        } catch (error) {
+            results.replaceChildren(element("p", { className: "modal-message", text: error.message }));
+        }
+
+        searchButton.disabled = false;
+    };
+
+    const searchButton = element("button", {
+        className: "btn btn-secondary btn-sm",
+        type: "button",
+        html: `${icon("refresh")}<span>Search again</span>`,
+        onClick: search,
+    });
+
+    const body = element("div", { className: "form-stack" }, [
+        results,
+        element("p", {
+            className: "field-hint",
+            text: "Not in the list? Make sure both computers use the same WiFi or hotspot, or open the link "
+                + "you received in your browser.",
+        }),
+        element("div", {}, [searchButton]),
+    ]);
+
+    openModal({ title: "Join a shared project", body, width: 480 });
+    search();
+}
+
+function renderNearbyProject(shared) {
+    return element("a", {
+        className: "template-card nearby-project",
+        href: shared.link,
+        target: "_blank",
+        rel: "noopener",
+    }, [
+        element("strong", { text: shared.project }),
+        element("span", { text: `Shared by ${shared.host} (${shared.address})` }),
+    ]);
 }
 
 async function importZip(file) {

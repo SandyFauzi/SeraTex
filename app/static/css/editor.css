@@ -825,6 +825,60 @@ body.is-resizing .pdf-viewport {
     height: 100%;
 }
 
+/* Teks transparan di atas gambar halaman; lihat pdf-text-selection.js */
+
+.pdf-text-layer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    transform-origin: 0 0;
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0 0;
+}
+
+.pdf-text-layer > :not(.markedContent),
+.pdf-text-layer .markedContent span:not(.markedContent) {
+    z-index: 1;
+}
+
+.pdf-text-layer span.markedContent {
+    top: 0;
+    height: 0;
+}
+
+.pdf-text-layer ::selection {
+    background: rgba(47, 111, 222, 0.3);
+}
+
+.pdf-text-layer br::selection {
+    background: transparent;
+}
+
+/* Hanya teksnya yang bisa dipilih, bukan bagian kosong di antaranya. */
+.pdf-text-layer,
+.is-dragging-pdf-text body {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
 .pdf-pages.is-inverted .pdf-page {
     filter: invert(0.9) hue-rotate(180deg);
 }
@@ -1287,4 +1341,134 @@ li.CodeMirror-hint-active {
 
 .cm-searching {
     background: rgba(255, 196, 0, 0.3);
+}
+
+/* Menyunting bersama */
+
+.people {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.person {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--person);
+    color: var(--person-text);
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.person:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.share-button {
+    height: 32px;
+}
+
+.live-caret {
+    position: relative;
+    margin: 0 -1px;
+    border-left: 2px solid var(--person);
+}
+
+.live-caret-name {
+    position: absolute;
+    bottom: 100%;
+    left: -2px;
+    z-index: 5;
+    padding: 1px 6px;
+    border-radius: 4px 4px 4px 0;
+    background: var(--person);
+    color: var(--person-text);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: live-caret-name 2.4s forwards;
+}
+
+/* Di baris pertama tidak ada tempat di atas kursor. */
+.live-caret.is-first-line .live-caret-name {
+    top: 100%;
+    bottom: auto;
+    border-radius: 0 4px 4px 4px;
+}
+
+@keyframes live-caret-name {
+    0%,
+    85% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+.live-selection {
+    background: color-mix(in srgb, var(--person) 28%, transparent);
+}
+
+/* Dialog berbagi */
+
+.share-warning {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--warning-soft);
+}
+
+.share-warning .icon {
+    flex: none;
+    margin-top: 1px;
+    color: var(--warning);
+}
+
+.share-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+}
+
+.share-link code {
+    overflow-wrap: anywhere;
+    font-family: var(--font-code);
+    font-size: 13px;
+    user-select: all;
+}
+
+.share-code {
+    font-family: var(--font-code);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    user-select: all;
+}
+
+.share-others {
+    margin-top: 12px;
+}
+
+.share-others summary {
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.share-others .share-link {
+    margin-top: 6px;
 }

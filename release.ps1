@@ -45,7 +45,15 @@ foreach ($file in $files) {
     Copy-Item -LiteralPath (Join-Path $RootDir $file) -Destination $destination
 }
 
-Compress-Archive -LiteralPath $PackageDir -DestinationPath $ZipPath -Force
+# Compress-Archive di PowerShell 5.1 menulis path dengan garis miring
+# terbalik, yang tidak dapat diekstrak dengan benar di macOS.
+$tar = Join-Path $env:SystemRoot "System32\tar.exe"
+& $tar -a -c -f $ZipPath -C $StagingDir "SeraTex"
+
+if ($LASTEXITCODE -ne 0) {
+    throw "The ZIP could not be created."
+}
+
 Remove-Item $StagingDir -Recurse -Force
 
 $hash = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()

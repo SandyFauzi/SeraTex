@@ -12,17 +12,18 @@ Isi panduan:
 2. Memasang SeraTex
 3. Membuka dan menutup SeraTex
 4. Menulis dokumen
-5. Pindahan dari Overleaf atau Prism
-6. Menyimpan dan mencadangkan proyek
-7. Jika ada masalah
-8. macOS (eksperimental)
-9. Catatan untuk asisten praktikum
+5. Menulis bersama lewat jaringan lokal
+6. Pindahan dari Overleaf atau Prism
+7. Menyimpan dan mencadangkan proyek
+8. Jika ada masalah
+9. macOS (eksperimental)
+10. Catatan untuk asisten praktikum
 
 ---
 
 ## 1. Kebutuhan
 
-- Windows 10 atau 11 versi 64-bit. Untuk Mac, lihat bagian 8.
+- Windows 10 atau 11 versi 64-bit. Untuk Mac, lihat bagian 9.
 - Ruang kosong sekitar 4 GB. Bila laptop Anda sudah memiliki LaTeX yang lengkap, cukup
   beberapa MB.
 - Browser apa saja yang modern: Chrome, Edge, atau Firefox.
@@ -45,7 +46,7 @@ sendiri:
 | Ada spasi atau huruf khusus, alamatnya panjang, atau di OneDrive | `C:\ProgramData\SeraTex` |
 
 Hanya folder dengan alamat sederhana yang dapat disalin ke laptop lain dan langsung
-dipakai tanpa internet (lihat bagian 9).
+dipakai tanpa internet (lihat bagian 10).
 
 ### Cara A: folder dari asisten (paling mudah)
 
@@ -129,9 +130,25 @@ Unduhan langsung dari GitHub hanya berisi versi `.bat`.
 
 Di halaman daftar proyek, klik **New project**, beri nama, lalu pilih templat:
 
-- **Blank document**: kerangka artikel minimal berbahasa Indonesia.
+- **Blank document**: kerangka artikel minimal.
 - **Scientific article**: contoh lengkap berisi persamaan, tabel, gambar TikZ, rujukan silang,
   dan daftar pustaka. Cocok sebagai titik awal laporan praktikum.
+
+Kedua templat berbahasa Inggris. Untuk dokumen berbahasa Indonesia, ganti
+`\usepackage[english]{babel}` menjadi `\usepackage[indonesian]{babel}`, sehingga tanggal dan judul
+seperti "Abstract" ikut berubah. Pada **Scientific article**, tambahkan juga baris berikut setelah
+`\usepackage{hyperref}`, karena daftar pustaka (biblatex) belum mengenal bahasa Indonesia:
+
+```latex
+\DeclareQuoteAlias{english}{indonesian}
+\DeclareLanguageMapping{indonesian}{english}
+\DefineBibliographyStrings{indonesian}{
+    and       = {dan},
+    andothers = {dkk\adddot},
+    edition   = {ed\adddot},
+    in        = {dalam},
+}
+```
 
 ### Tampilan editor
 
@@ -177,6 +194,12 @@ SeraTex. Kompilasi berikutnya jauh lebih cepat.
 - **Dari kode ke PDF**: letakkan kursor di sebuah baris, lalu tekan `Ctrl + Alt + Panah kanan`
   atau tombol panah di bilah PDF; bagian yang sesuai di PDF akan disorot.
 
+### Menyalin teks dari PDF
+
+Seret tetikus di atas teks PDF untuk memilihnya, lalu tekan `Ctrl + C`. Teks yang disalin sama
+dengan yang tampak, termasuk huruf gabungan seperti "fi" dan simbol. Persamaan yang berdiri
+sendiri tersalin sebagai deretan simbol tanpa susunan pecahan; salin persamaan dari kodenya.
+
 ### Pintasan papan ketik
 
 Di Mac, ganti `Ctrl` dengan `Cmd`, kecuali `Ctrl + Spasi`.
@@ -210,7 +233,42 @@ Pilih mesin di bilah atas:
 - **XeLaTeX** atau **LuaLaTeX**: dibutuhkan bila dokumen memakai paket `fontspec`, huruf
   Windows (misalnya Times New Roman), atau huruf Unicode yang diketik langsung.
 
-## 5. Pindahan dari Overleaf atau Prism
+## 5. Menulis bersama lewat jaringan lokal
+
+Beberapa orang dapat menyunting satu proyek pada saat yang sama, asalkan laptopnya berada di
+jaringan yang sama: WiFi, hotspot ponsel, kabel LAN, atau tethering Bluetooth. Internet tidak
+diperlukan. Tamu cukup memakai browser, tanpa memasang SeraTex.
+
+**Pemilik proyek:**
+
+1. Buka proyek, klik **Share** di bilah atas, isi nama, lalu klik **Start sharing**.
+2. Bila Windows Firewall bertanya tentang Python, centang jenis jaringan yang sedang dipakai, lalu
+   klik **Allow access**. WiFi dan hotspot sering tercatat sebagai jaringan publik.
+3. Kirim tautan yang muncul.
+4. Setelah selesai, klik **Shared**, lalu **Stop sharing**.
+
+**Tamu:** buka tautan itu, isi nama, lalu klik **Join**. Bila tamu juga memiliki SeraTex, klik
+**Join** di halaman daftar proyek; proyek yang sedang dibagikan muncul sendiri, dan tamu tinggal
+memasukkan kode enam huruf dari pemilik.
+
+Yang perlu diketahui:
+
+- Kursor dan nama peserta lain terlihat di editor. Klik lingkaran nama di bilah atas untuk
+  menuju tempat orang itu menulis.
+- `Ctrl + Z` hanya membatalkan ketikan sendiri.
+- Berkas tersimpan di laptop pemilik, dan kompilasi juga berjalan di sana. SeraTex pemilik harus
+  tetap terbuka selama berbagi. PDF hasilnya tampil di semua layar.
+- Bila koneksi tamu terputus sebentar, ketikannya dikirim setelah tersambung lagi. Jangan menutup
+  tab sebelum statusnya kembali "Saved".
+- LuaLaTeX, shell-escape, dan berkas `latexmkrc` tidak dipakai selama proyek dibagikan.
+  Shell-escape dan `latexmkrc` tetap mati setelahnya sampai **Allow shell-escape** dinyalakan lagi
+  di Project settings.
+
+> **Bagikan hanya kepada orang yang Anda percaya.** LaTeX dapat membaca berkas di laptop tempat ia
+> berjalan, sehingga tamu dapat menulis dokumen yang menyertakan isi berkas Anda. Tautannya memakai
+> HTTP biasa, jadi gunakan juga jaringan yang Anda percaya.
+
+## 6. Pindahan dari Overleaf atau Prism
 
 1. **Overleaf**: buka proyek, klik **Menu** di kiri atas, lalu pilih **Download → Source**.
    **Prism**: gunakan fitur ekspor proyek sehingga Anda mendapat berkas ZIP.
@@ -222,7 +280,7 @@ Bila proyek asal memakai XeLaTeX atau LuaLaTeX, ganti mesinnya di bilah atas. Pa
 `minted` membutuhkan pilihan **Allow shell-escape** di Project settings; aktifkan
 hanya untuk dokumen yang Anda percaya.
 
-## 6. Menyimpan dan mencadangkan proyek
+## 7. Menyimpan dan mencadangkan proyek
 
 - Semua proyek ada di folder `proyek` di dalam folder SeraTex. Untuk mencadangkan,
   salin folder itu, atau gunakan tombol **Download ZIP** pada tiap proyek.
@@ -232,7 +290,7 @@ hanya untuk dokumen yang Anda percaya.
   aktifkan **View → Hidden items** untuk melihatnya.
 - Untuk pindah laptop, salin seluruh folder SeraTex. Proyek ikut terbawa.
 
-## 7. Jika ada masalah
+## 8. Jika ada masalah
 
 | Gejala | Yang dapat dilakukan |
 | --- | --- |
@@ -248,6 +306,9 @@ hanya untuk dokumen yang Anda percaya.
 | Kompilasi pertama sangat lama | Wajar untuk proyek dengan daftar pustaka di laptop baru. Tunggu hingga selesai; berikutnya akan cepat. |
 | Antivirus memblokir `perl.exe`, `biber.exe`, atau `latexmk.exe` | Izinkan program dari folder `runtime` di dalam folder SeraTex. Program-program itu bagian dari TeX Live. |
 | PDF tidak berubah walau sudah dikompilasi | Buka panel Log. Galat fatal (misalnya `\end{document}` terhapus) membuat PDF tidak dapat dibuat. |
+| Tautan berbagi tidak terbuka di laptop tamu | Pastikan kedua laptop berada di jaringan yang sama. WiFi kampus atau kafe sering memblokir sambungan antarlaptop; pakai hotspot ponsel. Bila laptop pemilik memiliki beberapa jaringan, coba alamat lain di **Shared → The link does not open?**. |
+| Izin Windows Firewall terlanjur ditolak | Buka **Windows Security → Firewall & network protection → Allow an app through firewall**, lalu centang Python untuk jaringan yang dipakai. |
+| Proyek tidak muncul di daftar **Join** | Sebagian jaringan memblokir pencarian otomatis. Minta tautannya, lalu buka di browser. |
 | Kompilasi berhenti setelah 4 menit | Dokumen kemungkinan terjebak (misalnya perulangan TikZ yang tidak berhenti). Periksa perubahan terakhir. |
 
 Contoh memilih server unduhan sendiri (jalankan dari Command Prompt di folder SeraTex):
@@ -258,7 +319,7 @@ SETUP.exe -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
 
 Catatan teknis setup tersimpan di `runtime\setup.log`.
 
-## 8. macOS (eksperimental)
+## 9. macOS (eksperimental)
 
 Versi Mac **belum pernah diuji di Mac sungguhan**. Gunakan untuk mencoba, dan
 laporkan pesan galatnya bila gagal.
@@ -289,7 +350,7 @@ Windows tidak berjalan di Mac. Hasilnya disimpan di `runtime/python-mac` dan
 
 Catatan teknis setup Mac tersimpan di `runtime/setup-mac.log`.
 
-## 9. Catatan untuk asisten praktikum
+## 10. Catatan untuk asisten praktikum
 
 ### Menyiapkan folder untuk dibagikan
 
@@ -330,7 +391,15 @@ powershell -ExecutionPolicy Bypass -File setup\peluncur\build.ps1
 ### Keamanan
 
 - Server hanya mendengarkan alamat `127.0.0.1`, sehingga tidak dapat diakses dari
-  laptop lain di jaringan yang sama.
+  laptop lain di jaringan yang sama. Saat sebuah proyek dibagikan, server kedua dibuka khusus
+  untuk tamu (port 8790 atau berikutnya) dan ditutup begitu berbagi dihentikan.
+- Tamu harus memasukkan kode, dan hanya dapat membuka proyek yang dibagikan. Lima kode salah
+  membuat pintu masuk ditutup selama 30 detik.
+- Saat proyek dibagikan, shell-escape, berkas `latexmkrc`, dan LuaLaTeX dimatikan, karena ketiganya
+  dapat dipakai dokumen untuk menjalankan program. Berkas `.exe`, `.com`, `.bat`, `.cmd`, dan
+  `.dll` selalu ditolak di dalam proyek.
+- LaTeX tetap dapat membaca berkas lain di laptop pemilik. Hal ini tidak dapat ditutup dari sisi
+  SeraTex, sehingga berbagi hanya cocok untuk orang yang dipercaya.
 - Permintaan yang mengubah data wajib membawa header khusus, dan nama host diperiksa,
   sehingga situs lain yang dibuka di browser yang sama tidak dapat menyuruh SeraTex
   menghapus atau mengubah berkas.
@@ -339,12 +408,12 @@ powershell -ExecutionPolicy Bypass -File setup\peluncur\build.ps1
   HTTPS-nya bermasalah di Windows. Checksum SHA-512 tiap paket tetap diperiksa oleh
   pemasang TeX Live, tetapi tanda tangan GPG basis data paket tidak diverifikasi. Bila
   ingin semua unduhan lewat HTTPS, jalankan setup dengan `-Mirror` dan alamat HTTPS
-  seperti contoh di bagian 7. Setup Mac hanya memakai mirror HTTPS.
+  seperti contoh di bagian 8. Setup Mac hanya memakai mirror HTTPS.
 - Kedua `.exe` tidak bertanda tangan digital. Tanda tangan digital membutuhkan
   sertifikat berbayar; tanpanya, antivirus kadang mencurigai `.exe` kecil yang baru.
 
 ### Batasan yang diketahui
 
 - Versi Windows sudah diuji; versi macOS belum.
-- Teks di pratinjau PDF belum dapat diseleksi atau disalin; unduh PDF-nya untuk itu.
-- Tidak ada fitur kolaborasi waktu nyata; tiap praktikan bekerja di laptopnya sendiri.
+- Persamaan yang disalin dari pratinjau PDF kehilangan susunannya; salin dari kode LaTeX.
+- Menulis bersama hanya berjalan dalam satu jaringan lokal, tidak lewat internet.

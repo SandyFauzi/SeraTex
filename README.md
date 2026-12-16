@@ -46,6 +46,7 @@ Put the folder in a short path without spaces, such as `D:\SeraTex`, first. This
 - The PDF updates about two seconds after you stop typing. **Ctrl+S** compiles right away.
 - Type `\` for command suggestions. Inside `\ref{` and `\cite{`, your own labels and citation keys are suggested.
 - Double-click the PDF to jump to its source line. **Ctrl+Alt+Right** goes the other way.
+- Select text in the PDF preview and copy it with **Ctrl+C**.
 - Switch between pdfLaTeX, XeLaTeX, and LuaLaTeX in the top bar.
 - Click **Shut down** on the projects page when you are finished.
 
@@ -53,19 +54,34 @@ Errors are listed with their file, line, and a suggested fix. Click one to go to
 
 ![Error list with suggested fixes](docs/errors.png)
 
+## Edit together
+
+Several people can edit one project at the same time over a local network: the same WiFi, a phone hotspot, a cable, or Bluetooth tethering. It works without internet, and guests need only a browser.
+
+1. Open the project, click **Share**, and send the link to the others.
+2. They open it, enter a name, and start typing. If they have SeraTex too, they can click **Join** on their projects page to find your project, then enter the code you give them.
+3. Click **Share** again and choose **Stop sharing** when you are finished.
+
+![Two people editing the same document](docs/sharing.png)
+
+Everyone sees the others' cursors and the same PDF, and **Ctrl+Z** undoes only your own typing. The files stay on your computer, which also does the compiling, so keep SeraTex open while you share.
+
+Windows Firewall asks about Python the first time. Allow it for the network you are using; Windows may file WiFi under public networks. Some campus and café networks block connections between computers; use a phone hotspot there.
+
+**Share only with people you trust.** LaTeX can read files on the computer it runs on, so a guest could write a document that includes one of yours. The link is plain HTTP, so use a network you trust too. Guests cannot open your other projects. Shell-escape, `latexmkrc` files, and LuaLaTeX are off in shared projects, because each could let a document run programs on your computer. Shell-escape and `latexmkrc` stay off afterwards until you turn shell-escape back on.
+
 ## Your files
 
 Each project is a normal folder in `proyek\`. Back it up by copying the folder, or use **Download ZIP**. Deleted projects move to `proyek\.sampah`, and deleted files to `.seratex\sampah` inside their project, so they can be restored by hand.
 
-SeraTex has no telemetry, cloud account, or automatic updates. The server listens on `127.0.0.1` only, so other computers on your network cannot reach it. Requests that change files need a header that other websites cannot send. Shell-escape is off unless you turn it on for a project.
+SeraTex has no telemetry, cloud account, or automatic updates. Other computers on your network cannot reach SeraTex unless you share a project, and then only that project, with the code. Requests that change files need a header that other websites cannot send. Shell-escape is off unless you turn it on for a project.
 
 ## Limits
 
 - The macOS scripts (`SETUP.command`, `SeraTex.command`) are experimental and have not been tested on a Mac.
-- The document templates are written in Indonesian.
 - MiKTeX downloads missing packages the first time a document needs them, so the first compile may need internet.
-- Text in the PDF preview cannot be selected; download the PDF for that.
-- There is no real-time collaboration.
+- Text copied from the PDF follows its visual layout, so displayed equations come out as loose symbols. Copy those from the source.
+- Sharing works within one local network, not over the internet.
 
 ## Run from source
 
@@ -90,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File release.ps1
 
 | Path | Contents |
 | --- | --- |
-| `app/server.py`, `app/seratex/` | Local server, projects, compiling, log parsing, SyncTeX |
+| `app/server.py`, `app/seratex/` | Local server, projects, compiling, log parsing, SyncTeX, sharing |
 | `app/static/` | Browser interface |
 | `app/templates/` | Document templates |
 | `setup/` | Setup scripts and launcher source |

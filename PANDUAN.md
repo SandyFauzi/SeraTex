@@ -23,30 +23,29 @@ Isi panduan:
 ## 1. Kebutuhan
 
 - Windows 10 atau 11 versi 64-bit. Untuk Mac, lihat bagian 8.
-- Ruang kosong sekitar 4 GB, **di luar drive C** (misalnya D: atau E:). Bila laptop Anda
-  sudah memiliki LaTeX, cukup beberapa MB.
+- Ruang kosong sekitar 4 GB. Bila laptop Anda sudah memiliki LaTeX yang lengkap, cukup
+  beberapa MB.
 - Browser apa saja yang modern: Chrome, Edge, atau Firefox.
 - Internet hanya diperlukan bila Anda menjalankan `SETUP` sendiri. Bila folder SeraTex
   Anda dapat dari asisten (lewat flashdisk), internet tidak diperlukan sama sekali.
 
 ## 2. Memasang SeraTex
 
-### Aturan lokasi folder
+### Lokasi folder
 
-Letakkan folder SeraTex di tempat yang:
+Folder SeraTex boleh diletakkan di drive dan folder mana saja, termasuk `Downloads` atau
+`Documents`, asalkan Windows mengizinkan Anda menulis di sana. Hindari `C:\Program Files`.
 
-- **bukan drive C**, misalnya `D:\SeraTex`;
-- **tanpa spasi dan tanpa huruf khusus** pada seluruh alamatnya.
+Pemasang TeX Live hanya berjalan di alamat yang pendek dan tanpa spasi. Setup menanganinya
+sendiri:
 
-| Contoh lokasi | Boleh? |
+| Lokasi folder SeraTex | Tempat TeX Live, bila perlu dipasang |
 | --- | --- |
-| `D:\SeraTex` | Boleh |
-| `E:\Kuliah\SeraTex` | Boleh |
-| `D:\Tugas Kuliah\SeraTex` | Tidak (ada spasi) |
-| `C:\Users\Nama\Desktop\SeraTex` | Tidak disarankan (drive C) |
+| Alamat sederhana, misalnya `D:\SeraTex` | Di dalam folder SeraTex |
+| Ada spasi atau huruf khusus, alamatnya panjang, atau di OneDrive | `C:\ProgramData\SeraTex` |
 
-Alasannya: sebagian program LaTeX gagal bila alamat foldernya mengandung spasi, dan
-drive C pada banyak laptop sudah sempit.
+Hanya folder dengan alamat sederhana yang dapat disalin ke laptop lain dan langsung
+dipakai tanpa internet (lihat bagian 9).
 
 ### Cara A: folder dari asisten (paling mudah)
 
@@ -55,8 +54,7 @@ drive C pada banyak laptop sudah sempit.
 
 ### Cara B: pasang sendiri dari internet
 
-1. Letakkan folder SeraTex (yang belum berisi folder `runtime`) di lokasi yang sesuai
-   aturan di atas.
+1. Bila berupa ZIP, **ekstrak seluruhnya** dahulu. Jangan menjalankan `SETUP` dari dalam ZIP.
 2. Klik dua kali **`SETUP`** (berikon prisma).
 3. Tunggu. Bila laptop belum memiliki LaTeX, setup mengunduh sekitar 1,3 GB, jadi lamanya
    bergantung pada kecepatan internet; dengan koneksi biasa bisa memakan waktu puluhan
@@ -64,26 +62,24 @@ drive C pada banyak laptop sudah sempit.
 4. Setelah selesai, SeraTex terbuka sendiri dan jendela setup tertutup. Tidak ada
    tombol yang perlu ditekan.
 
-Jendela setup hanya berhenti dan menunggu Anda bila ada masalah: misalnya folder
-berada di drive C (setup bertanya apakah tetap dilanjutkan), atau ada langkah yang gagal
-(pesannya ditampilkan sampai Anda menekan Enter).
+Setup tidak mengajukan pertanyaan. Jendelanya hanya berhenti bila ada langkah yang gagal;
+pesannya ditampilkan sampai Anda menekan Enter.
 
 ### Bila Python atau LaTeX sudah terpasang
 
-Setup memeriksa laptop terlebih dahulu dan **tidak memasang salinan kedua**:
+Setup memeriksa laptop terlebih dahulu, **melewati yang sudah ada**, dan memasang hanya yang
+kurang:
 
 | Yang ditemukan | Yang dilakukan setup |
 | --- | --- |
-| Python 3.8 atau lebih baru | Dipakai langsung; Python portabel tidak diunduh |
-| MiKTeX atau TeX Live yang lolos uji kompilasi | Dipakai langsung; TeX Live portabel tidak diunduh |
-| Tidak ada, terlalu lama, atau gagal diuji | Versi portabel dipasang ke folder `runtime` |
+| Python 3.8 atau lebih baru | Dipakai langsung |
+| MiKTeX atau TeX Live yang lengkap | Dipakai langsung |
+| MiKTeX atau TeX Live yang kurang beberapa paket | Paket yang kurang ditambahkan ke sana, lalu dipakai |
+| Tidak ada, terlalu lama, atau tetap gagal diuji | Versi portabel dipasang |
 
-LaTeX yang sudah ada dianggap gagal bila tidak memiliki `latexmk`, kekurangan paket yang
-dipakai templat SeraTex, atau tidak dapat mengompilasi dokumen uji (misalnya MiKTeX tanpa
-Perl). Alasannya ditampilkan di jendela setup.
-
-MiKTeX mengunduh paket yang belum ada saat pertama kali dibutuhkan, jadi pastikan internet
-menyala ketika pertama kali memakai sebuah templat.
+LaTeX dianggap lengkap bila memiliki `latexmk`, `biber`, `synctex`, XeLaTeX, LuaLaTeX, serta
+paket yang dipakai templat SeraTex, dan berhasil mengompilasi dokumen uji. Bila tidak dapat
+dilengkapi (misalnya MiKTeX tanpa Perl), alasannya ditampilkan di jendela setup.
 
 Bila ingin tetap memasang versi portabel, misalnya untuk menyiapkan folder yang akan
 dibagikan, jalankan dari Command Prompt di folder SeraTex:
@@ -94,9 +90,12 @@ SETUP.bat -Portable
 
 ### Yang ditulis setup
 
-Setup hanya menulis ke dalam folder SeraTex. Tidak ada yang dipasang ke drive C,
-registry Windows, atau PATH, dan tidak perlu izin administrator. Untuk menghapus
-SeraTex, cukup hapus foldernya.
+Setup menulis ke dalam folder SeraTex. Di luar itu hanya ada dua hal: TeX Live di
+`C:\ProgramData\SeraTex` bila alamat folder SeraTex tidak cocok, dan paket tambahan pada
+LaTeX Anda bila ada yang kurang. Registry Windows dan PATH tidak diubah, dan tidak perlu
+izin administrator.
+
+Untuk menghapus SeraTex, hapus foldernya, lalu `C:\ProgramData\SeraTex` bila ada.
 
 Setup boleh dijalankan ulang kapan saja. Bagian yang sudah terpasang akan dilewati,
 lalu setup menguji ulang LaTeX yang dipakai.
@@ -237,8 +236,10 @@ hanya untuk dokumen yang Anda percaya.
 | --- | --- |
 | Antivirus memblokir atau menghapus `SETUP.exe` atau `SeraTex.exe` | Pakai `SETUP.bat` dan `MULAI.bat`; isinya sama. Kedua `.exe` tidak bertanda tangan digital sehingga kadang dicurigai antivirus. |
 | Muncul "Windows protected your PC" (SmartScreen) | Muncul bila folder diunduh dari internet. Klik **More info → Run anyway**, atau pakai versi `.bat`. Folder yang disalin lewat flashdisk biasanya tidak memunculkan pesan ini. |
-| Setup berhenti dengan pesan lokasi tidak valid | Pindahkan folder ke alamat tanpa spasi dan di luar drive C, lalu jalankan `SETUP` lagi. |
-| Setup gagal saat mengunduh TeX Live | Jalankan `SETUP` lagi; setup mencoba beberapa server cadangan. Bisa juga memilih server sendiri (lihat contoh di bawah tabel). |
+| Muncul "Some SeraTex files are missing" | `SETUP` atau `MULAI` dibuka dari dalam ZIP. Ekstrak seluruh ZIP dahulu, lalu buka dari folder hasil ekstraknya. |
+| Muncul "Windows does not allow writing to this folder" | Pindahkan folder SeraTex ke tempat lain, misalnya `Documents`, lalu jalankan `SETUP` lagi. |
+| Muncul "A portable folder needs a short path without spaces" | Hanya untuk `-Portable`. Pindahkan folder ke alamat sederhana seperti `D:\SeraTex`, lalu ulangi. |
+| Setup gagal saat mengunduh TeX Live | Setup sudah mencoba beberapa server secara otomatis. Periksa internet, lalu jalankan `SETUP` lagi. Bisa juga memilih server sendiri (lihat contoh di bawah tabel). |
 | Muncul "No LaTeX engine is installed" | Tutup SeraTex, jalankan `SETUP`, lalu buka `SeraTex` lagi. |
 | Muncul "SeraTex is not set up yet" | Python yang dipakai sebelumnya sudah dihapus, atau folder disalin dari laptop yang memakai Python sendiri. Jalankan `SETUP` sekali. |
 | Browser tidak terbuka | Baca pesan di jendela hitam. Bila port 8765 sedang dipakai, SeraTex otomatis memakai port berikutnya; alamatnya tertulis di jendela itu. Bila ada galat, jendela itu tetap terbuka sampai Anda menekan Enter. |
@@ -290,7 +291,8 @@ Catatan teknis setup Mac tersimpan di `runtime/setup-mac.log`.
 
 ### Menyiapkan folder untuk dibagikan
 
-1. Jalankan `SETUP.bat -Portable` sekali di laptop asisten sampai selesai. Pilihan
+1. Letakkan folder di alamat sederhana seperti `D:\SeraTex`, lalu jalankan
+   `SETUP.bat -Portable` sekali di laptop asisten sampai selesai. Pilihan
    `-Portable` penting bila laptop asisten sudah memiliki Python atau LaTeX: tanpanya,
    folder tidak akan berisi keduanya dan tidak dapat dipakai di laptop praktikan.
 2. Kosongkan folder `proyek` bila berisi proyek pribadi.

@@ -5,6 +5,16 @@ setlocal
 title SeraTex
 cd /d "%~dp0"
 
+rem Terjadi bila MULAI dibuka langsung dari dalam ZIP.
+if exist "%~dp0app\server.py" goto find_python
+echo Some SeraTex files are missing.
+echo Extract the whole ZIP first, then run MULAI from the extracted folder.
+echo.
+pause
+exit /b 1
+
+:find_python
+
 rem 1. Python portabel dari setup.
 set "PYTHON_EXE=%~dp0runtime\python\python.exe"
 if exist "%PYTHON_EXE%" goto run

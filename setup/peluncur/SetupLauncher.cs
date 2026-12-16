@@ -21,8 +21,8 @@ internal static class SetupLauncher
 
         if (!File.Exists(script))
         {
-            Console.WriteLine("setup\\setup.ps1 was not found.");
-            Console.WriteLine("Make sure the whole SeraTex folder was copied.");
+            Console.WriteLine("Some SeraTex files are missing.");
+            Console.WriteLine("Extract the whole ZIP first, then run SETUP from the extracted folder.");
             WaitForEnter();
             return 1;
         }

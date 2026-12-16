@@ -8,6 +8,9 @@ Semua data SeraTex berada di dalam satu folder:
         proyek/     proyek LaTeX milik pengguna
         runtime/    Python dan TeX Live portabel hasil setup
 
+Bila folder SeraTex berada di path yang tidak cocok untuk TeX Live (misal
+ada spasi), setup Windows menaruh TeX Live di C:/ProgramData/SeraTex.
+
 Windows memakai runtime/python dan runtime/texlive; macOS memakai
 runtime/python-mac dan runtime/texlive-mac, sehingga satu folder bisa
 berisi keduanya tanpa saling menimpa.
@@ -32,10 +35,30 @@ PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, ".sampah")
 RUNTIME_DIR = os.path.join(ROOT_DIR, "runtime")
 TEMP_DIR = os.path.join(RUNTIME_DIR, "tmp")
 
-if IS_WINDOWS:
-    TEXLIVE_DIR = os.path.join(RUNTIME_DIR, "texlive")
-else:
-    TEXLIVE_DIR = os.path.join(RUNTIME_DIR, "texlive-mac")
+# Sama dengan $SharedDir di setup/setup.ps1.
+SHARED_DIR = os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"), "SeraTex")
+
+# Ditulis setup setelah TeX Live selesai terpasang dan lolos uji.
+# Tanpa penanda ini, instalasi yang terputus di tengah jalan tidak dipakai.
+TEXLIVE_MARKER_NAME = "seratex-siap.txt"
+
+
+def _texlive_dir():
+    """Folder TeX Live portabel: di dalam folder SeraTex, atau folder bersama."""
+    if not IS_WINDOWS:
+        return os.path.join(RUNTIME_DIR, "texlive-mac")
+
+    local_dir = os.path.join(RUNTIME_DIR, "texlive")
+    shared_dir = os.path.join(SHARED_DIR, "texlive")
+
+    for candidate in (local_dir, shared_dir):
+        if os.path.isfile(os.path.join(candidate, TEXLIVE_MARKER_NAME)):
+            return candidate
+
+    return local_dir
+
+
+TEXLIVE_DIR = _texlive_dir()
 
 
 def _texlive_bin_dir():
@@ -56,10 +79,7 @@ def _texlive_bin_dir():
 
 
 TEXLIVE_BIN_DIR = _texlive_bin_dir()
-
-# Ditulis setup setelah TeX Live selesai terpasang dan lolos uji.
-# Tanpa penanda ini, instalasi yang terputus di tengah jalan tidak dipakai.
-TEXLIVE_READY_MARKER = os.path.join(TEXLIVE_DIR, "seratex-siap.txt")
+TEXLIVE_READY_MARKER = os.path.join(TEXLIVE_DIR, TEXLIVE_MARKER_NAME)
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765

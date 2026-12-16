@@ -10,21 +10,24 @@ A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the 
 
 **Windows 10 or 11, 64-bit.**
 
-1. [Download the ZIP](https://github.com/SandyFauzi/SeraTex/archive/refs/heads/main.zip) and extract it to a simple path without spaces, such as `D:\SeraTex`.
+1. [Download the ZIP](https://github.com/SandyFauzi/SeraTex/archive/refs/heads/main.zip) and extract all of it to any folder.
 2. Double-click **`SETUP.bat`** and wait. SeraTex opens in your browser when it is done.
 3. From then on, double-click **`MULAI.bat`** to start.
 
-Setup first looks for what you already have and does not install a second copy:
+Setup asks no questions. It skips what you already have and installs only what is missing:
 
 | Found on your computer | What setup does |
 | --- | --- |
 | Python 3.8 or newer | Uses it |
-| MiKTeX or TeX Live that compiles a test document | Uses it |
-| Missing, too old, or failing the test | Installs a portable copy inside the SeraTex folder |
+| A complete MiKTeX or TeX Live | Uses it |
+| MiKTeX or TeX Live with missing packages | Adds those packages, then uses it |
+| Missing, too old, or still failing a test document | Installs a portable copy |
 
-With both present, setup takes seconds. Without LaTeX, it downloads about 1.3 GB and needs 4 GB of free space. Portable copies stay in `runtime\`; setup does not change the registry or the system PATH and does not need administrator rights. To uninstall, delete the folder.
+With both present, setup takes seconds. Without LaTeX, it downloads about 1.3 GB and needs 4 GB of free space. If one download server fails, setup tries the next.
 
-The scripts are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**. If the folder is on drive C, setup asks before continuing.
+Portable copies go in `runtime\` inside the SeraTex folder. The TeX Live installer cannot handle paths with spaces, so for those (and for long or OneDrive paths) TeX Live goes in `C:\ProgramData\SeraTex` instead. Setup does not change the registry or the system PATH and does not need administrator rights. To uninstall, delete the SeraTex folder, and `C:\ProgramData\SeraTex` if it exists.
+
+The scripts are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**.
 
 ### A folder for computers without internet
 
@@ -32,7 +35,7 @@ The scripts are unsigned, so Windows may show a SmartScreen prompt: choose **Mor
 SETUP.bat -Portable
 ```
 
-This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `proyek\` before sharing it.
+Put the folder in a short path without spaces, such as `D:\SeraTex`, first. This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `proyek\` before sharing it.
 
 ## Use
 

@@ -5,10 +5,10 @@ setlocal
 title SeraTex
 cd /d "%~dp0"
 
-rem Terjadi bila MULAI dibuka langsung dari dalam ZIP.
+rem Terjadi bila START dibuka langsung dari dalam ZIP.
 if exist "%~dp0app\server.py" goto find_python
 echo Some SeraTex files are missing.
-echo Extract the whole ZIP first, then run MULAI from the extracted folder.
+echo Extract the whole ZIP first, then run START from the extracted folder.
 echo.
 pause
 exit /b 1

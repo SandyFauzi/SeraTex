@@ -743,7 +743,7 @@ const fileActions = {
     remove: async (path) => {
         const confirmed = await confirmAction({
             title: "Delete?",
-            message: `"${path}" will be moved to the project trash folder (.seratex/sampah).`,
+            message: `"${path}" will be moved to the project trash folder (.seratex/trash).`,
             confirmLabel: "Delete",
             danger: true,
         });

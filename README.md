@@ -2,7 +2,7 @@
 
 A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the PDF on the right, the way Overleaf works, but on your own computer: no account, no upload, no internet after setup. It opens in your browser like Jupyter Notebook.
 
-[Download for Windows](https://github.com/SandyFauzi/SeraTex/releases/latest) · [Guide (Indonesian)](PANDUAN.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
+[Download for Windows](https://github.com/SandyFauzi/SeraTex/releases/latest) · [Guide](GUIDE.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
 
 ![SeraTex editor with source and PDF side by side](docs/overview.png)
 
@@ -15,7 +15,7 @@ A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the 
 3. Double-click **`SETUP.exe`** and wait. SeraTex opens in your browser when it is done.
 4. From then on, double-click **`SeraTex.exe`** to start.
 
-If your antivirus blocks the `.exe` files, use `SETUP.bat` and `MULAI.bat` instead. They do the same.
+If your antivirus blocks the `.exe` files, use `SETUP.bat` and `START.bat` instead. They do the same.
 
 Setup asks no questions. It skips what you already have and installs only what is missing:
 
@@ -30,6 +30,8 @@ With both present, setup takes seconds. Without LaTeX, it downloads about 1.3 GB
 
 Portable copies go in `runtime\` inside the SeraTex folder. The TeX Live installer cannot handle paths with spaces, so for those (and for long or OneDrive paths) TeX Live goes in `C:\ProgramData\SeraTex` instead. Setup does not change the registry or the system PATH and does not need administrator rights. To uninstall, delete the SeraTex folder, and `C:\ProgramData\SeraTex` if it exists.
 
+To update, click **Shut down**, then copy the contents of the new ZIP over your SeraTex folder. Your projects stay, and you do not need to run setup again.
+
 The programs are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**.
 
 ### A folder for computers without internet
@@ -38,7 +40,7 @@ The programs are unsigned, so Windows may show a SmartScreen prompt: choose **Mo
 SETUP.bat -Portable
 ```
 
-Put the folder in a short path without spaces, such as `D:\SeraTex`, first. This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `proyek\` before sharing it.
+Put the folder in a short path without spaces, such as `D:\SeraTex`, first. This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `projects\` before sharing it.
 
 ## Use
 
@@ -72,7 +74,7 @@ Windows Firewall asks about Python the first time. Allow it for the network you 
 
 ## Your files
 
-Each project is a normal folder in `proyek\`. Back it up by copying the folder, or use **Download ZIP**. Deleted projects move to `proyek\.sampah`, and deleted files to `.seratex\sampah` inside their project, so they can be restored by hand.
+Each project is a normal folder in `projects\`. Back it up by copying the folder, or use **Download ZIP**. Deleted projects move to `projects\.trash`, and deleted files to `.seratex\trash` inside their project, so they can be restored by hand.
 
 SeraTex has no telemetry, cloud account, or automatic updates. Other computers on your network cannot reach SeraTex unless you share a project, and then only that project, with the code. Requests that change files need a header that other websites cannot send. Shell-escape is off unless you turn it on for a project.
 
@@ -95,7 +97,7 @@ python app\server.py
 `SETUP.exe` and `SeraTex.exe` are optional launchers that do the same as the `.bat` files. They are included in the release ZIP but not stored in this repository. Build them with the C# compiler that ships with Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File setup\peluncur\build.ps1
+powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
 ```
 
 To build the launchers and pack a ZIP into `.release\`:

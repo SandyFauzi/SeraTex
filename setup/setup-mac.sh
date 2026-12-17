@@ -32,7 +32,11 @@ RUNTIME_DIR="$ROOT_DIR/runtime"
 PYTHON_DIR="$RUNTIME_DIR/python-mac"
 PYTHON_EXE="$PYTHON_DIR/bin/python3"
 TEXLIVE_DIR="$RUNTIME_DIR/texlive-mac"
-TEXLIVE_READY_MARKER="$TEXLIVE_DIR/seratex-siap.txt"
+TEXLIVE_READY_MARKER="$TEXLIVE_DIR/seratex-ready.txt"
+
+# The name written by setup up to version 1.1.0.
+OLD_TEXLIVE_READY_MARKER="$TEXLIVE_DIR/seratex-siap.txt"
+
 TEMP_DIR="$RUNTIME_DIR/tmp"
 LOG_FILE="$RUNTIME_DIR/setup-mac.log"
 
@@ -230,14 +234,14 @@ test_system_latex() {
     local compiled=1
     mkdir -p "$test_dir"
 
-    cat > "$test_dir/test.tex" << 'DOKUMEN'
+    cat > "$test_dir/test.tex" << 'DOCUMENT'
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \begin{document}
 SeraTex test: \(E = mc^2\).
 \end{document}
-DOKUMEN
+DOCUMENT
 
     if (cd "$test_dir" && latexmk -pdf -interaction=nonstopmode -halt-on-error test.tex >> "$LOG_FILE" 2>&1) \
         && [ -f "$test_dir/test.pdf" ]; then
@@ -345,7 +349,7 @@ install_python() {
     # tanpa dipasang ke sistem. Nama berkas rilis terbaru dicari lewat API
     # GitHub agar skrip tidak bergantung pada satu tanggal rilis. Tanda "+"
     # pada nama berkas ditulis "%2B" di alamat unduhan.
-    local release_json="$TEMP_DIR/python-rilis.json"
+    local release_json="$TEMP_DIR/python-release.json"
     local api_url="https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
     download "$api_url" "$release_json"
 
@@ -361,7 +365,7 @@ install_python() {
     fi
 
     local archive="$TEMP_DIR/python-mac.tar.gz"
-    local extract_dir="$TEMP_DIR/python-ekstrak"
+    local extract_dir="$TEMP_DIR/python-extract"
     download "$python_url" "$archive"
 
     rm -rf "$extract_dir"
@@ -423,7 +427,7 @@ write_profile() {
     local collection
 
     {
-        echo "# Profil instalasi TeX Live portabel untuk SeraTex (macOS)"
+        echo "# Portable TeX Live installation profile for SeraTex (macOS)"
         echo "selected_scheme scheme-custom"
         echo "TEXDIR $TEXLIVE_DIR"
         echo "TEXMFLOCAL $TEXLIVE_DIR/texmf-local"
@@ -470,7 +474,7 @@ find_texlive_bin() {
 install_texlive() {
     write_step "Preparing LaTeX"
 
-    if [ -f "$TEXLIVE_READY_MARKER" ]; then
+    if [ -f "$TEXLIVE_READY_MARKER" ] || [ -f "$OLD_TEXLIVE_READY_MARKER" ]; then
         write_good "Portable TeX Live is already installed, skipped."
         return
     fi
@@ -550,7 +554,7 @@ install_texlive() {
     esac
 
     # Penanda ini memberi tahu SeraTex bahwa TeX Live portabel siap dipakai.
-    echo "TeX Live portabel siap: $version" > "$TEXLIVE_READY_MARKER"
+    echo "Portable TeX Live is ready: $version" > "$TEXLIVE_READY_MARKER"
     write_good "TeX Live installed: $version"
 }
 
@@ -587,7 +591,7 @@ initialize_caches() {
     local warmup_dir="$TEMP_DIR/warmup"
     mkdir -p "$warmup_dir"
 
-    cat > "$warmup_dir/test.tex" << 'DOKUMEN'
+    cat > "$warmup_dir/test.tex" << 'DOCUMENT'
 \documentclass{article}
 \usepackage{iftex}
 \ifPDFTeX
@@ -596,11 +600,11 @@ initialize_caches() {
   \usepackage{fontspec}
 \fi
 \usepackage{amsmath}
-\usepackage[indonesian]{babel}
+\usepackage[english]{babel}
 \begin{document}
-Uji SeraTex: \(E = mc^2\).
+SeraTex test: \(E = mc^2\).
 \end{document}
-DOKUMEN
+DOCUMENT
 
     local engine
 
@@ -651,7 +655,7 @@ mkdir -p "$RUNTIME_DIR" "$TEMP_DIR"
 export TMPDIR="$TEMP_DIR"
 
 echo "" >> "$LOG_FILE"
-echo "===== Setup SeraTex (macOS): $(date '+%Y-%m-%d %H:%M:%S') =====" >> "$LOG_FILE"
+echo "===== SeraTex Setup (macOS): $(date '+%Y-%m-%d %H:%M:%S') =====" >> "$LOG_FILE"
 
 printf '\033[36m=============================================\033[0m\n'
 printf '\033[36m  SeraTex Setup - local LaTeX editor (macOS)\033[0m\n'

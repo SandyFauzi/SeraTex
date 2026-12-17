@@ -1,10 +1,11 @@
 # Hasil setup (Python dan TeX Live portabel, sekitar 3,5 GB)
 runtime/
 
-# Proyek praktikan
+# User projects ("proyek" up to version 1.1.0)
+projects/
 proyek/
 
-# Peluncur dan ZIP hasil build (lihat setup/peluncur/build.ps1 dan release.ps1)
+# Peluncur dan ZIP hasil build (lihat setup/launcher/build.ps1 dan release.ps1)
 *.exe
 *.zip
 .release/

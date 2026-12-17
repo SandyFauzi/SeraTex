@@ -1,5 +1,5 @@
-// SeraTex.exe: menjalankan server SeraTex lalu membuka browser, padanan MULAI.bat.
-// Dibuat ulang dengan setup\peluncur\build.ps1.
+// SeraTex.exe: menjalankan server SeraTex lalu membuka browser, padanan START.bat.
+// Dibuat ulang dengan setup\launcher\build.ps1.
 
 using System;
 using System.Diagnostics;

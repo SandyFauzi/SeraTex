@@ -2,7 +2,7 @@
     Membuat ZIP SeraTex siap bagi di folder .release\.
 
     Isinya berkas yang tercatat di Git ditambah kedua peluncur .exe. Folder
-    runtime\ dan proyek\ tidak pernah ikut, sehingga dokumen pribadi aman.
+    runtime\ dan projects\ tidak pernah ikut, sehingga dokumen pribadi aman.
 
         powershell -ExecutionPolicy Bypass -File release.ps1
 #>
@@ -23,7 +23,7 @@ if ($versionSource -notmatch 'VERSION = "(\d+\.\d+\.\d+)"') {
 $Version = $Matches[1]
 $ZipPath = Join-Path $ReleaseDir "SeraTex-$Version-windows-x64.zip"
 
-& (Join-Path $RootDir "setup\peluncur\build.ps1")
+& (Join-Path $RootDir "setup\launcher\build.ps1")
 
 if (Test-Path $StagingDir) {
     Remove-Item $StagingDir -Recurse -Force

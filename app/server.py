@@ -24,6 +24,7 @@ sys.path.insert(0, APP_DIR)
 from seratex import VERSION  # noqa: E402
 from seratex import config  # noqa: E402
 from seratex import sharing  # noqa: E402
+from seratex import upgrade  # noqa: E402
 from seratex.handler import create_server  # noqa: E402
 
 
@@ -57,6 +58,7 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)
 
     arguments = parse_arguments()
+    upgrade.prepare_folders()
     config.prepare_environment()
 
     server, port = create_server(arguments.port)

@@ -23,7 +23,6 @@
       -Mirror URL   paksa memakai mirror TeX Live tertentu (folder tlnet)
 #>
 param(
-    [Alias("TanpaTanya")]
     [switch]$Unattended,
     [switch]$Portable,
     [string]$Mirror = ""
@@ -115,7 +114,10 @@ $TempDir = Join-Path $RuntimeDir "tmp"
 # Tempat TeX Live bila folder SeraTex tidak cocok. Sama dengan
 # SHARED_DIR di app\seratex\config.py.
 $SharedDir = Join-Path $env:ProgramData "SeraTex"
-$TexLiveMarkerName = "seratex-siap.txt"
+$TexLiveMarkerName = "seratex-ready.txt"
+
+# The name written by setup up to version 1.1.0.
+$OldTexLiveMarkerName = "seratex-siap.txt"
 
 # Diisi Set-TexLiveLocation.
 $script:TexLiveDir = ""
@@ -123,7 +125,7 @@ $script:TexLiveBin = ""
 $script:TexLiveReadyMarker = ""
 $LogFile = Join-Path $RuntimeDir "setup.log"
 
-# Lokasi Python laptop yang dipilih setup; dibaca SeraTex.exe dan MULAI.bat.
+# Lokasi Python laptop yang dipilih setup; dibaca SeraTex.exe dan START.bat.
 $PythonPathFile = Join-Path $RuntimeDir "python-path.txt"
 
 $script:UsesSystemPython = $false
@@ -232,7 +234,9 @@ function Find-PortableTexLive {
     foreach ($base in $bases) {
         Set-TexLiveLocation $base
 
-        if (Test-Path -LiteralPath $script:TexLiveReadyMarker) {
+        $oldMarker = Join-Path $script:TexLiveDir $OldTexLiveMarkerName
+
+        if ((Test-Path -LiteralPath $script:TexLiveReadyMarker) -or (Test-Path -LiteralPath $oldMarker)) {
             return $true
         }
     }
@@ -618,7 +622,7 @@ function New-TexLiveProfile([string]$ProfilePath) {
     $texDir = ConvertTo-ForwardSlash $TexLiveDir
 
     $lines = @(
-        "# Profil instalasi TeX Live portabel untuk SeraTex",
+        "# Portable TeX Live installation profile for SeraTex",
         "selected_scheme scheme-custom",
         "TEXDIR $texDir",
         "TEXMFLOCAL $texDir/texmf-local",
@@ -765,7 +769,7 @@ function Install-TexLive {
 
         if ($version -ne "") {
             # Penanda ini memberi tahu SeraTex bahwa TeX Live portabel siap dipakai.
-            Set-Content -LiteralPath $script:TexLiveReadyMarker -Value "TeX Live portabel siap: $version" -Encoding ASCII
+            Set-Content -LiteralPath $script:TexLiveReadyMarker -Value "Portable TeX Live is ready: $version" -Encoding ASCII
             Write-Good "TeX Live installed: $version"
             return
         }
@@ -821,9 +825,9 @@ function Initialize-TexCaches {
         "  \usepackage{fontspec}",
         "\fi",
         "\usepackage{amsmath}",
-        "\usepackage[indonesian]{babel}",
+        "\usepackage[english]{babel}",
         "\begin{document}",
-        "Uji SeraTex: \(E = mc^2\).",
+        "SeraTex test: \(E = mc^2\).",
         "\end{document}"
     )
     Set-Content -LiteralPath (Join-Path $warmupDir "test.tex") -Value $document -Encoding ASCII
@@ -923,7 +927,7 @@ catch {
 $env:TEMP = $TempDir
 $env:TMP = $TempDir
 
-Add-Content -LiteralPath $LogFile -Value "===== Setup SeraTex: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ====="
+Add-Content -LiteralPath $LogFile -Value "===== SeraTex Setup: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ====="
 
 Write-Host "=============================================" -ForegroundColor Cyan
 Write-Host "  SeraTex Setup - local LaTeX editor" -ForegroundColor Cyan
@@ -983,7 +987,7 @@ if (-not $cachesReady) {
 $launcher = Join-Path $RootDir "SeraTex.exe"
 
 if (-not (Test-Path -LiteralPath $launcher)) {
-    $launcher = Join-Path $RootDir "MULAI.bat"
+    $launcher = Join-Path $RootDir "START.bat"
 }
 
 Write-Host "Opening SeraTex..."

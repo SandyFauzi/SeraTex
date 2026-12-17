@@ -1,5 +1,5 @@
 // SETUP.exe: menjalankan setup\setup.ps1, padanan SETUP.bat.
-// Dibuat ulang dengan setup\peluncur\build.ps1.
+// Dibuat ulang dengan setup\launcher\build.ps1.
 
 using System;
 using System.Diagnostics;

@@ -6,7 +6,7 @@
     perlu dipasang. Jalankan ulang skrip ini bila logo atau kode peluncur
     berubah:
 
-        powershell -ExecutionPolicy Bypass -File setup\peluncur\build.ps1
+        powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
 #>
 
 $ErrorActionPreference = "Stop"

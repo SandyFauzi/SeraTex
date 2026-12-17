@@ -1,7 +1,7 @@
 """
 Pengelolaan proyek dan berkas.
 
-Setiap proyek adalah satu folder di dalam proyek/. Data internal SeraTex
+Setiap proyek adalah satu folder di dalam projects/. Data internal SeraTex
 (pengaturan dan hasil kompilasi) disimpan di subfolder .seratex yang
 disembunyikan dari pohon berkas.
 """
@@ -15,13 +15,18 @@ import time
 import zipfile
 
 from . import config
+from . import upgrade
 from .errors import ApiError
 
 
 INTERNAL_DIR_NAME = ".seratex"
-SETTINGS_FILE_NAME = "pengaturan.json"
+SETTINGS_FILE_NAME = "settings.json"
 BUILD_DIR_NAME = "build"
-FILE_TRASH_DIR_NAME = "sampah"
+FILE_TRASH_DIR_NAME = "trash"
+
+# Names used up to version 1.1.0; see upgrade.py.
+OLD_SETTINGS_FILE_NAME = "pengaturan.json"
+OLD_FILE_TRASH_DIR_NAME = "sampah"
 
 REPLACE_ATTEMPTS = 10
 REPLACE_PAUSE_SECONDS = 0.05
@@ -182,8 +187,28 @@ def default_settings(name):
     }
 
 
+def _find_settings_file(project_dir):
+    """The settings file, also when an older version of SeraTex wrote it."""
+    folder = internal_dir(project_dir)
+    settings_path = os.path.join(folder, SETTINGS_FILE_NAME)
+
+    if os.path.isfile(settings_path):
+        return settings_path
+
+    upgrade.rename_inside(folder, OLD_FILE_TRASH_DIR_NAME, FILE_TRASH_DIR_NAME)
+    upgrade.rename_inside(folder, OLD_SETTINGS_FILE_NAME, SETTINGS_FILE_NAME)
+
+    # The old file is still there if another program was using it.
+    old_settings_path = os.path.join(folder, OLD_SETTINGS_FILE_NAME)
+
+    if os.path.isfile(old_settings_path):
+        return old_settings_path
+
+    return settings_path
+
+
 def load_settings(project_dir):
-    settings_path = os.path.join(internal_dir(project_dir), SETTINGS_FILE_NAME)
+    settings_path = _find_settings_file(project_dir)
     folder_name = os.path.basename(project_dir)
     settings = default_settings(folder_name)
 
@@ -379,6 +404,14 @@ def create_project(name, template_id):
     return project_id
 
 
+def _leave_out_internal_folders(folder, names):
+    """Skips old output and deleted files, but not the user's own folders."""
+    if os.path.basename(folder) != INTERNAL_DIR_NAME:
+        return []
+
+    return [BUILD_DIR_NAME, FILE_TRASH_DIR_NAME, OLD_FILE_TRASH_DIR_NAME]
+
+
 def duplicate_project(project_id):
     source_dir = get_project_dir(project_id)
     settings = load_settings(source_dir)
@@ -389,7 +422,7 @@ def duplicate_project(project_id):
     shutil.copytree(
         source_dir,
         target_dir,
-        ignore=shutil.ignore_patterns(BUILD_DIR_NAME, FILE_TRASH_DIR_NAME),
+        ignore=_leave_out_internal_folders,
     )
 
     settings["name"] = new_name
@@ -400,7 +433,7 @@ def duplicate_project(project_id):
 
 
 def delete_project(project_id):
-    """Memindahkan proyek ke proyek/.sampah agar masih bisa dipulihkan secara manual."""
+    """Memindahkan proyek ke projects/.trash agar masih bisa dipulihkan secara manual."""
     project_dir = get_project_dir(project_id)
     os.makedirs(config.PROJECT_TRASH_DIR, exist_ok=True)
 
@@ -540,7 +573,7 @@ def rename_entry(project_dir, old_relative, new_relative):
 
 
 def delete_entry(project_dir, relative_path):
-    """Memindahkan berkas ke .seratex/sampah, bukan menghapus permanen."""
+    """Memindahkan berkas ke .seratex/trash, bukan menghapus permanen."""
     path = resolve_project_path(project_dir, relative_path)
 
     if not os.path.exists(path):

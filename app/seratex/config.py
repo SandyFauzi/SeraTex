@@ -5,7 +5,7 @@ Semua data SeraTex berada di dalam satu folder:
 
     SeraTex/
         app/        kode aplikasi (server dan tampilan)
-        proyek/     proyek LaTeX milik pengguna
+        projects/   proyek LaTeX milik pengguna
         runtime/    Python dan TeX Live portabel hasil setup
 
 Bila folder SeraTex berada di path yang tidak cocok untuk TeX Live (misal
@@ -29,8 +29,9 @@ ROOT_DIR = os.path.dirname(APP_DIR)
 STATIC_DIR = os.path.join(APP_DIR, "static")
 TEMPLATES_DIR = os.path.join(APP_DIR, "templates")
 
-PROJECTS_DIR = os.path.join(ROOT_DIR, "proyek")
-PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, ".sampah")
+PROJECTS_DIR = os.path.join(ROOT_DIR, "projects")
+PROJECT_TRASH_NAME = ".trash"
+PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, PROJECT_TRASH_NAME)
 
 RUNTIME_DIR = os.path.join(ROOT_DIR, "runtime")
 TEMP_DIR = os.path.join(RUNTIME_DIR, "tmp")
@@ -40,7 +41,27 @@ SHARED_DIR = os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"), "Ser
 
 # Ditulis setup setelah TeX Live selesai terpasang dan lolos uji.
 # Tanpa penanda ini, instalasi yang terputus di tengah jalan tidak dipakai.
-TEXLIVE_MARKER_NAME = "seratex-siap.txt"
+TEXLIVE_MARKER_NAME = "seratex-ready.txt"
+
+# The name written by setup up to version 1.1.0.
+OLD_TEXLIVE_MARKER_NAME = "seratex-siap.txt"
+
+
+def set_projects_dir(path):
+    """Uses another projects folder until SeraTex is closed."""
+    global PROJECTS_DIR
+    global PROJECT_TRASH_DIR
+
+    PROJECTS_DIR = path
+    PROJECT_TRASH_DIR = os.path.join(path, PROJECT_TRASH_NAME)
+
+
+def _has_ready_marker(texlive_dir):
+    for name in (TEXLIVE_MARKER_NAME, OLD_TEXLIVE_MARKER_NAME):
+        if os.path.isfile(os.path.join(texlive_dir, name)):
+            return True
+
+    return False
 
 
 def _texlive_dir():
@@ -52,7 +73,7 @@ def _texlive_dir():
     shared_dir = os.path.join(SHARED_DIR, "texlive")
 
     for candidate in (local_dir, shared_dir):
-        if os.path.isfile(os.path.join(candidate, TEXLIVE_MARKER_NAME)):
+        if _has_ready_marker(candidate):
             return candidate
 
     return local_dir
@@ -79,7 +100,6 @@ def _texlive_bin_dir():
 
 
 TEXLIVE_BIN_DIR = _texlive_bin_dir()
-TEXLIVE_READY_MARKER = os.path.join(TEXLIVE_DIR, TEXLIVE_MARKER_NAME)
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -105,7 +125,7 @@ def prepare_environment():
 
     # TeX Live portabel didahulukan agar tidak tertukar dengan MiKTeX
     # atau TeX Live lain yang mungkin sudah terpasang di laptop.
-    if os.path.isfile(TEXLIVE_READY_MARKER):
+    if _has_ready_marker(TEXLIVE_DIR):
         current_path = os.environ.get("PATH", "")
         os.environ["PATH"] = TEXLIVE_BIN_DIR + os.pathsep + current_path
 

@@ -388,7 +388,7 @@ function downloadZip(project) {
 async function deleteProject(project) {
     const confirmed = await confirmAction({
         title: "Delete project?",
-        message: `"${project.name}" will be moved to the proyek\\.sampah folder. `
+        message: `"${project.name}" will be moved to the projects\\.trash folder. `
             + "You can still restore it by moving the folder back.",
         confirmLabel: "Delete",
         danger: true,

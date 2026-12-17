@@ -1,15 +1,15 @@
 """
-Pembaca berkas log LaTeX.
+Reads LaTeX log files.
 
-Mengubah log mentah menjadi daftar galat dan peringatan yang rapi, lengkap
-dengan nama berkas, nomor baris, dan petunjuk perbaikan berbahasa Inggris.
+Turns the raw log into a tidy list of errors and warnings, with the file
+name, the line number, and a suggested fix.
 """
 
 import os
 import re
 
 
-# TeX memotong baris log setiap 79 karakter.
+# TeX breaks log lines every 79 characters.
 LOG_LINE_WIDTH = 79
 
 FILE_LINE_ERROR = re.compile(r"^((?:[A-Za-z]:)?[^:]+?\.\w+):(\d+): (.*)$")
@@ -21,7 +21,7 @@ BAD_BOX = re.compile(r"^(Overfull|Underfull) \\[hv]box .*?(?:at lines? (\d+)(?:-
 MISSING_CHARACTER = re.compile(r"^Missing character: There is no (.+?) (?:\(U\+[0-9A-F]+\) )?in font (.+?)!$")
 FILE_OPEN = re.compile(r'^"?((?:[A-Za-z]:)?[^\s()"]*?[\w-]\.[A-Za-z]{1,8})"?')
 
-# Petunjuk untuk galat yang paling sering dialami pemula.
+# Suggestions for the errors beginners see most often.
 HINTS = [
     (
         "Undefined control sequence",
@@ -121,7 +121,7 @@ def find_hint(message):
 
 
 def unwrap_log_lines(text):
-    """Menyambung kembali baris log yang dipotong TeX pada lebar 79 karakter."""
+    """Joins log lines that TeX broke at 79 characters."""
     raw_lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     lines = []
     buffer = ""
@@ -143,10 +143,10 @@ def unwrap_log_lines(text):
 
 class FileTracker:
     """
-    Menebak berkas yang sedang dibaca TeX dari tanda kurung di log.
+    Works out which file TeX is reading from the brackets in the log.
 
-    TeX menulis '(./bab1.tex' saat membuka berkas dan ')' saat menutupnya.
-    Kurung lain yang bukan nama berkas dicatat sebagai None agar tetap seimbang.
+    TeX writes '(./chapter1.tex' when it opens a file and ')' when it closes
+    it. Other brackets are recorded as None to keep them balanced.
     """
 
     def __init__(self):
@@ -183,7 +183,7 @@ class FileTracker:
 
 
 def _project_relative(file_name, project_dir):
-    """Mengubah nama berkas di log menjadi path relatif proyek, atau None bila di luar proyek."""
+    """Turns a file name from the log into a path in the project, or None if it is outside."""
     if not file_name:
         return None
 
@@ -213,7 +213,7 @@ def _project_relative(file_name, project_dir):
 
 
 def _collect_context(lines, start_index):
-    """Mengambil potongan baris sesudah galat sampai penanda 'l.<nomor>'."""
+    """Takes the lines after an error, up to the 'l.<number>' marker."""
     context = []
     line_number = None
     index = start_index
@@ -242,10 +242,10 @@ def _collect_context(lines, start_index):
 
 def parse_log(text, project_dir, main_file):
     """
-    Mengurai log LaTeX.
+    Parses a LaTeX log.
 
-    Mengembalikan daftar entri dict: level (error/warning/typesetting),
-    file (relatif proyek atau None), line, message, hint, context.
+    Returns a list of dicts with: level (error/warning/typesetting), file
+    (a path in the project, or None), line, message, hint, context.
     """
     lines = unwrap_log_lines(text)
     tracker = FileTracker()
@@ -255,9 +255,9 @@ def parse_log(text, project_dir, main_file):
     def add_entry(level, file_name, line_number, message, context=""):
         relative_file = _project_relative(file_name, project_dir)
 
-        # Bila berkasnya tidak dapat ditebak tetapi nomor barisnya ada,
-        # kemungkinan besar galat itu berasal dari berkas utama. Berkas di
-        # luar proyek (misal paket .sty) dibiarkan tanpa tautan.
+        # If the file is unknown but there is a line number, the error most
+        # likely comes from the main file. Files outside the project (such as
+        # a .sty package) are left without a link.
         if file_name is None and line_number is not None:
             relative_file = main_file
 
@@ -310,8 +310,8 @@ def parse_log(text, project_dir, main_file):
             source = warning_match.group(2) or warning_match.group(3)
             index += 1
 
-            # Pesan peringatan paket bisa berlanjut ke baris berikutnya
-            # dengan awalan '(namapaket)'.
+            # A package warning can continue on the next line, which then
+            # starts with '(packagename)'.
             while index < len(lines):
                 next_line = lines[index]
                 stripped = next_line.strip()
@@ -365,7 +365,7 @@ def parse_log(text, project_dir, main_file):
 
 
 def parse_bibliography_log(text, project_dir, log_name):
-    """Mengambil galat dan peringatan dari log biber (.blg) atau BibTeX."""
+    """Takes errors and warnings from the log of biber (.blg) or BibTeX."""
     entries = []
 
     for line in text.splitlines():

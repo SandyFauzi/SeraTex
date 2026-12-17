@@ -1,4 +1,4 @@
-// Pelengkapan otomatis LaTeX: perintah, lingkungan, label, kutipan, berkas, dan paket.
+// LaTeX autocomplete: commands, environments, labels, citations, files, and packages.
 
 import {
     COMMANDS,
@@ -19,7 +19,7 @@ const CITATION_COMMANDS = new Set([
     "nocite", "citeauthor", "citeyear", "Cite", "Parencite", "Textcite",
 ]);
 
-// Perintah yang isian pertamanya adalah argumen yang bisa dilengkapi.
+// Commands whose first field is an argument that can be completed.
 const ARGUMENT_FIRST_COMMANDS = new Set([
     ...REFERENCE_COMMANDS,
     ...CITATION_COMMANDS,
@@ -42,7 +42,7 @@ function renderItem(element, name, description, tag) {
         + (tag ? `<span class="hint-tag">${escapeHtml(tag)}</span>` : "");
 }
 
-/** Urutkan: awalan cocok dulu, lalu yang hanya memuat teks yang diketik. */
+/** Order: names that start with the typed text first, then those that contain it. */
 function rankByPrefix(items, typed, getName) {
     const lowered = typed.toLowerCase();
     const exactPrefix = [];
@@ -65,7 +65,7 @@ function rankByPrefix(items, typed, getName) {
     return [...exactPrefix, ...loosePrefix, ...contains].slice(0, MAX_ITEMS);
 }
 
-/** Bila closebrackets sudah menambahkan "}", ikut diganti agar tidak dobel. */
+/** If closebrackets already added "}", it is replaced too, to avoid a second one. */
 function argumentEnd(cm, cursor) {
     const after = cm.getLine(cursor.line).slice(cursor.ch);
     const closeIndex = after.indexOf("}");
@@ -83,14 +83,14 @@ function argumentEnd(cm, cursor) {
 }
 
 // ---------------------------------------------------------------------------
-// Sumber saran
+// Sources of suggestions
 // ---------------------------------------------------------------------------
 
 function commandHints(cm, cursor, context) {
     const inMath = isCursorInMath(cm);
     let candidates = COMMANDS;
 
-    // Di mode matematika, perintah matematika didahulukan; di luar, sebaliknya.
+    // In math mode, math commands come first; outside it, the other way around.
     candidates = [...candidates].sort((left, right) => {
         if (left.math === right.math) {
             return 0;
@@ -102,7 +102,7 @@ function commandHints(cm, cursor, context) {
     const ranked = rankByPrefix(candidates, context.typed, (command) => command.name);
     const from = { line: cursor.line, ch: context.start };
 
-    // Tambahkan \begin{...} untuk setiap lingkungan bila mengetik "\beg".
+    // Typing "\beg" also suggests \begin{...} for every environment.
     const environmentItems = [];
 
     if ("begin".startsWith(context.typed) && context.typed.length >= 2) {
@@ -131,8 +131,8 @@ function commandHints(cm, cursor, context) {
         hint: (editor) => {
             insertSnippet(editor, command.snippet, from, editor.getCursor());
 
-            // Untuk \ref, \cite, \usepackage, dll., kosongkan isian lalu
-            // langsung tampilkan daftar label/kutipan/paket.
+            // For \ref, \cite, \usepackage, and so on, clear the field and
+            // show the list of labels, citations, or packages right away.
             if (ARGUMENT_FIRST_COMMANDS.has(command.name)) {
                 editor.replaceSelection("");
                 window.setTimeout(() => showCompletions(editor, editor.state.seratexApp), 0);
@@ -163,7 +163,7 @@ function environmentHints(cm, cursor, context, isEnd) {
                 return;
             }
 
-            // \begin{nama} lengkap beserta isi dan \end{nama}.
+            // A complete \begin{name} with its contents and \end{name}.
             const from = { line: cursor.line, ch: commandStart };
             insertSnippet(editor, environmentSnippet(environment), from, to);
         },
@@ -282,7 +282,7 @@ function latexHint(cm, app) {
 }
 
 // ---------------------------------------------------------------------------
-// Pemasangan ke editor
+// Connecting to the editor
 // ---------------------------------------------------------------------------
 
 export function showCompletions(cm, app) {
@@ -297,8 +297,8 @@ export function showCompletions(cm, app) {
 export function setupAutocomplete(cm, app) {
     cm.state.seratexApp = app;
 
-    // Addon closebrackets menyisipkan "{}" sendiri, sehingga inputRead
-    // tidak terpanggil. Kasus itu ditangkap dari event change.
+    // The closebrackets addon inserts "{}" itself, so inputRead is not
+    // called. The change event catches that case.
     cm.on("change", (editor, change) => {
         if (change.text.length !== 1 || change.text[0] !== "{}") {
             return;

@@ -1,4 +1,4 @@
-// Penanda galat dan peringatan hasil kompilasi di gutter editor.
+// Markers for errors and warnings from the compile, in the editor gutter.
 
 const GUTTER = "cm-diagnostics";
 
@@ -29,7 +29,7 @@ export class Diagnostics {
         this.lineHandles = [];
     }
 
-    /** Menampilkan penanda untuk berkas yang sedang dibuka di editor. */
+    /** Shows the markers for the file that is open in the editor. */
     showForFile(path) {
         this.clearMarks();
 

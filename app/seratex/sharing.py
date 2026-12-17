@@ -1,18 +1,18 @@
 """
-Berbagi proyek lewat jaringan lokal: WiFi, kabel, hotspot, atau Bluetooth.
+Shares projects over the local network: WiFi, cable, hotspot, or Bluetooth.
 
-Bawaannya mati. Selama ada proyek yang dibagikan, SeraTex membuka server
-kedua yang bisa dijangkau laptop lain di jaringan yang sama. Server itu
-hanya melayani proyek yang dibagikan (lihat guest.py) dan ditutup begitu
-proyek terakhir berhenti dibagikan.
+Sharing is off by default. While a project is shared, SeraTex opens a
+second server that other computers on the same network can reach. It only
+serves shared projects (see guest.py) and closes as soon as the last one
+is no longer shared.
 
-Tamu masuk dengan kode akses enam karakter, lalu mendapat tanda masuk
-acak yang disimpan browser sebagai cookie. Keduanya hanya ada di memori,
-jadi tidak berlaku lagi setelah berbagi dihentikan.
+Guests join with a six-character code and get a random access token, which
+the browser keeps as a cookie. Both exist only in memory, so they stop
+working when sharing ends.
 
-Laptop lain menemukan proyek yang dibagikan lewat pertanyaan singkat
-(UDP broadcast) yang dijawab dengan nama proyek dan nama pembaginya.
-Kode akses tidak pernah dikirim dalam jawaban itu.
+Other computers find shared projects by asking a short question (UDP
+broadcast). The answer has the names of the project and the person sharing
+it, but never the code.
 """
 
 import hmac
@@ -29,7 +29,7 @@ from .errors import ApiError
 from .live import LiveProject
 
 
-# Tanpa huruf dan angka yang mirip satu sama lain (0/O, 1/I/L).
+# Without letters and digits that look alike (0/O, 1/I/L).
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
 
@@ -49,7 +49,7 @@ class Share:
         self.code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
         self.live = LiveProject(project_id)
 
-        # tanda masuk -> nama tamu
+        # access token -> guest name
         self.guests = {}
 
 
@@ -61,7 +61,7 @@ _failed_codes = {}
 
 
 # ---------------------------------------------------------------------------
-# Memulai dan menghentikan
+# Starting and stopping
 # ---------------------------------------------------------------------------
 
 def clean_name(value, fallback):
@@ -70,7 +70,7 @@ def clean_name(value, fallback):
 
 
 def start(project_id, host_name, create_listener):
-    """create_listener: fungsi yang membuka server tamu di satu port."""
+    """create_listener: a function that opens the guest server on one port."""
     with _lock:
         if project_id in _shares:
             return _shares[project_id]
@@ -93,7 +93,7 @@ def stop(project_id):
         if share is None:
             return
 
-        # Bila berkas gagal ditulis, proyek tetap dibagikan dan teksnya aman.
+        # If a file cannot be written, the project stays shared and the text is safe.
         share.live.flush()
         del _shares[project_id]
         share.live.close()
@@ -140,7 +140,7 @@ def _close_listener():
 
 
 # ---------------------------------------------------------------------------
-# Keterangan untuk pembagi
+# Details for the person sharing
 # ---------------------------------------------------------------------------
 
 def get(project_id):
@@ -148,7 +148,7 @@ def get(project_id):
 
 
 def live_project(project_id):
-    """Sesi bersama proyek ini, atau None bila tidak sedang dibagikan."""
+    """The shared session of this project, or None if it is not shared."""
     share = _shares.get(project_id)
     return share.live if share else None
 
@@ -165,11 +165,11 @@ def describe(project_id):
 
 
 def local_addresses():
-    """Alamat IPv4 laptop ini, alamat jaringan utama di urutan pertama."""
+    """The IPv4 addresses of this computer, the main network first."""
     addresses = []
 
-    # Tidak ada data yang dikirim; sistem hanya memilih kartu jaringan
-    # yang akan dipakai untuk menuju alamat itu.
+    # Nothing is sent; the system only picks the network adapter it would
+    # use to reach that address.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
             probe.connect(("192.0.2.1", 9))
@@ -188,17 +188,17 @@ def local_addresses():
         if address not in usable and not ipaddress.ip_address(address).is_loopback:
             usable.append(address)
 
-    # 169.254.x.x dipakai Bluetooth atau kabel langsung tanpa router.
+    # 169.254.x.x is used by Bluetooth or a direct cable without a router.
     usable.sort(key=lambda address: ipaddress.ip_address(address).is_link_local)
     return usable or ["127.0.0.1"]
 
 
 # ---------------------------------------------------------------------------
-# Tamu
+# Guests
 # ---------------------------------------------------------------------------
 
 def join(address, code, name):
-    """Menukar kode akses dengan tanda masuk. Mengembalikan (proyek, tanda masuk)."""
+    """Exchanges a code for an access token. Returns (project, access token)."""
     with _lock:
         failures, blocked_until = _failed_codes.get(address, (0, 0))
 
@@ -225,7 +225,7 @@ def join(address, code, name):
 
 
 def guest_name(project_id, token):
-    """Nama tamu pemegang tanda masuk ini, atau None bila tidak berlaku."""
+    """The name of the guest with this access token, or None if it is not valid."""
     share = _shares.get(project_id)
 
     if share is None or not token:
@@ -235,11 +235,11 @@ def guest_name(project_id, token):
 
 
 # ---------------------------------------------------------------------------
-# Menemukan proyek di sekitar
+# Finding projects nearby
 # ---------------------------------------------------------------------------
 
 def _start_discovery():
-    """Menjawab pertanyaan dari laptop lain. Tanpa ini tautan tetap bisa dipakai."""
+    """Answers questions from other computers. Links still work without this."""
     global _discovery_socket
 
     answering = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -259,7 +259,7 @@ def _answer_questions(answering):
         try:
             question, sender = answering.recvfrom(64)
         except ConnectionResetError:
-            # Windows melaporkan di sini bila penanya sudah menutup soketnya.
+            # Windows reports here that the asking computer closed its socket.
             continue
         except OSError:
             return
@@ -286,11 +286,11 @@ def _answer_questions(answering):
 
 
 def find_nearby():
-    """Menanyakan ke jaringan lokal proyek apa saja yang sedang dibagikan."""
+    """Asks the local network which projects are being shared."""
     own_addresses = local_addresses()
     sockets = []
 
-    # Satu soket per kartu jaringan, agar WiFi, kabel, dan hotspot ditanya semua.
+    # One socket per network adapter, so that WiFi, cable, and hotspot are all asked.
     for address in own_addresses:
         asking = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
@@ -323,7 +323,7 @@ def find_nearby():
 
 
 def _read_answer(data, address, found):
-    """Jawaban datang dari laptop lain, jadi isinya diperiksa satu per satu."""
+    """The answers come from other computers, so their contents are checked one by one."""
     try:
         answer = json.loads(data.decode("utf-8"))
         port = int(answer["port"])

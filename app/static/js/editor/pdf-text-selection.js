@@ -1,17 +1,17 @@
-// Lapisan teks di atas gambar halaman PDF, agar teksnya bisa dipilih dan disalin.
+// The text layer on top of the PDF page image, for selecting and copying text.
 //
-// Halaman PDF digambar ke kanvas, jadi browser tidak mengenal teks di
-// dalamnya. pdf.js menaruh teks transparan tepat di atas gambar tersebut;
-// yang dipilih pengguna adalah teks transparan ini.
+// A PDF page is drawn on a canvas, so the browser does not know about the text
+// in it. pdf.js puts transparent text exactly on top of that image, and this
+// transparent text is what people select.
 //
-// Di antara baris dan di tepi halaman tidak ada teks. Bila dibiarkan, pilihan
-// meloncat ke akhir halaman saat tetikus melewati bagian kosong itu. Karena
-// itu bagian kosong dibuat tidak bisa dipilih (lihat editor.css), dan selama
-// tetikus berada di sana ujung pilihan ditaruh di teks yang terdekat.
+// There is no text between the lines and at the page edges. Left alone, the
+// selection would jump to the end of the page whenever the mouse crosses such a
+// blank area. So blank areas cannot be selected (see editor.css), and while the
+// mouse is there, the end of the selection is placed at the nearest text.
 
 import * as pdfjsLib from "/static/vendor/pdfjs/pdf.min.mjs";
 
-// Selisih tinggi (piksel) antarpotongan teks yang masih dianggap satu baris.
+// Pieces of text that differ less than this in height (pixels) count as one line.
 const SAME_LINE_TOLERANCE = 3;
 
 export class PdfTextSelection {
@@ -20,7 +20,7 @@ export class PdfTextSelection {
         this.pointerDown = false;
         this.waitingForPointer = [];
 
-        // Titik awal pilihan selama tetikus diseret.
+        // Where the selection starts while the mouse is dragging.
         this.anchor = null;
 
         viewport.addEventListener("copy", (event) => this.onCopy(event));
@@ -29,8 +29,8 @@ export class PdfTextSelection {
         });
         viewport.addEventListener("mousedown", (event) => this.onMouseDown(event));
 
-        // Browser mengira teks yang baru terpilih sedang diseret ke tempat
-        // lain, lalu menghentikan pilihan.
+        // The browser takes freshly selected text for something being dragged
+        // elsewhere, and then ends the selection.
         viewport.addEventListener("dragstart", (event) => event.preventDefault());
         window.addEventListener("mousemove", (event) => this.onMouseMove(event));
 
@@ -39,7 +39,7 @@ export class PdfTextSelection {
         }
     }
 
-    /** Membuat lapisan teks untuk satu halaman. Ukurannya mengikuti --scale-factor. */
+    /** Creates the text layer of one page. Its size follows --scale-factor. */
     async addTo(wrapper, page) {
         const layer = document.createElement("div");
         layer.className = "pdf-text-layer";
@@ -64,18 +64,18 @@ export class PdfTextSelection {
             return;
         }
 
-        // Ligatur seperti "ﬁ" disalin sebagai huruf biasa ("fi"), sama
-        // dengan tulisan di sumber LaTeX-nya.
+        // Ligatures such as "ﬁ" are copied as ordinary letters ("fi"), the
+        // same as in the LaTeX source.
         const readable = pdfjsLib.normalizeUnicode(text).replaceAll("\x00", "");
         event.clipboardData.setData("text/plain", readable);
         event.preventDefault();
     }
 
     // -----------------------------------------------------------------------
-    // Menyeret untuk memilih
+    // Dragging to select
     // -----------------------------------------------------------------------
 
-    /** Selesai setelah tombol tetikus dilepas, agar pilihan tidak terputus. */
+    /** Resolves after the mouse button is released, so a selection is not interrupted. */
     whenPointerReleased() {
         if (!this.pointerDown) {
             return Promise.resolve();
@@ -97,14 +97,14 @@ export class PdfTextSelection {
     onMouseDown(event) {
         const layer = event.target.closest(".pdf-text-layer");
 
-        // Klik ganda (memilih kata) dan Shift + klik tetap diurus browser.
+        // The browser still handles double-click (select a word) and Shift + click.
         const isPlainPress = event.button === 0 && event.detail === 1 && !event.shiftKey;
 
         if (!layer || !isPlainPress) {
             return;
         }
 
-        // Tanpa ini, menekan teks yang sudah terpilih tidak memulai pilihan baru.
+        // Otherwise, pressing on selected text would not start a new selection.
         document.getSelection().removeAllRanges();
 
         document.documentElement.classList.add("is-dragging-pdf-text");
@@ -125,10 +125,10 @@ export class PdfTextSelection {
     }
 
     // -----------------------------------------------------------------------
-    // Mencari teks di sekitar tetikus
+    // Finding text near the mouse
     // -----------------------------------------------------------------------
 
-    /** Posisi huruf di bawah tetikus, atau ujung teks terdekat bila kosong. */
+    /** The character under the mouse, or the nearest end of a text in a blank area. */
     findPoint({ target, clientX, clientY }) {
         const hoveredLayer = target.closest?.(".pdf-text-layer") ?? null;
         const isOnText = hoveredLayer !== null && target !== hoveredLayer;
@@ -163,7 +163,7 @@ export class PdfTextSelection {
         return { node, offset };
     }
 
-    /** Awal atau akhir potongan teks yang terdekat; null bila halaman tanpa teks. */
+    /** The start or end of the nearest piece of text; null if the page has no text. */
     findNearestPoint(layer, x, y) {
         const nearest = this.findNearestText(layer, x, y);
 
@@ -184,7 +184,7 @@ export class PdfTextSelection {
         return { node, offset: isAfter ? node.length : 0 };
     }
 
-    /** Baris terdekat dicari dulu, lalu potongan teks terdekat di baris itu. */
+    /** Finds the nearest line first, then the nearest piece of text on that line. */
     findNearestText(layer, x, y) {
         const candidates = [];
         let shortestRise = Infinity;

@@ -1,4 +1,4 @@
-// Halaman masuk tamu: menukar nama dan kode akses dengan izin membuka proyek.
+// Join page for guests: exchanges a name and a code for access to a project.
 
 import { sendJson } from "./api.js";
 import { LOGO } from "./icons.js";
@@ -34,7 +34,7 @@ async function join(event) {
 document.getElementById("brand").innerHTML = `${LOGO}<span>SeraTex</span>`;
 nameInput.value = localStorage.getItem(NAME_KEY) || "";
 
-// Tautan dari pembagi berbentuk /join/KODE.
+// Links from the host look like /join/CODE.
 codeInput.value = window.location.pathname.split("/")[2] || "";
 
 if (codeInput.value) {

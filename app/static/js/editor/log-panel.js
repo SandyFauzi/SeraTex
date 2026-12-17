@@ -1,4 +1,4 @@
-// Panel log kompilasi: galat, peringatan, dan log mentah.
+// Compile log panel: errors, warnings, and the raw log.
 
 import { icon } from "../icons.js";
 import { element, escapeHtml } from "../ui.js";
@@ -66,7 +66,7 @@ export class LogPanel {
         this.badgeWarning.textContent = counts.warning || 0;
         this.badgeWarning.title = countLabel(counts.warning || 0, "warning");
 
-        // Nama tombol untuk pembaca layar menyebut jumlahnya dengan kata.
+        // For screen readers, the button's name says the numbers in words.
         this.button.setAttribute(
             "aria-label",
             `Compilation log: ${countLabel(counts.error || 0, "error")}, ${countLabel(counts.warning || 0, "warning")}`,

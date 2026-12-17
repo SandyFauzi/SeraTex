@@ -1,9 +1,9 @@
 """
-Pengelolaan proyek dan berkas.
+Manages projects and files.
 
-Setiap proyek adalah satu folder di dalam projects/. Data internal SeraTex
-(pengaturan dan hasil kompilasi) disimpan di subfolder .seratex yang
-disembunyikan dari pohon berkas.
+Every project is one folder in projects/. SeraTex's own data (settings and
+compiled output) is in the subfolder .seratex, which is hidden from the
+file tree.
 """
 
 import io
@@ -41,8 +41,8 @@ TEXT_EXTENSIONS = {
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".gif", ".bmp"}
 
-# Di Windows, latexmk menjalankan pdflatex.exe atau biber.exe yang ada di
-# folder proyek, bukan yang asli. Karena itu berkas program ditolak.
+# On Windows, latexmk runs a pdflatex.exe or biber.exe from the project
+# folder instead of the real one. That is why program files are refused.
 PROGRAM_EXTENSIONS = {".exe", ".com", ".bat", ".cmd", ".dll"}
 
 PROJECT_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -50,11 +50,11 @@ FORBIDDEN_NAME_CHARS = re.compile(r'[<>:"|?*\x00-\x1f]')
 
 
 # ---------------------------------------------------------------------------
-# Lokasi dan validasi
+# Locations and validation
 # ---------------------------------------------------------------------------
 
 def slugify(name):
-    """Mengubah nama proyek menjadi nama folder yang aman, misal 'Laporan M1' -> 'laporan-m1'."""
+    """Turns a project name into a safe folder name, such as 'Lab Report 1' -> 'lab-report-1'."""
     lowered = name.strip().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", lowered).strip("-")
 
@@ -101,7 +101,7 @@ def build_dir(project_dir):
 
 
 def normalize_relative_path(relative_path):
-    """Merapikan path relatif dari browser: garis miring maju, tanpa './' di depan."""
+    """Tidies a relative path from the browser: forward slashes, no './' in front."""
     if relative_path is None:
         raise ApiError(400, "The file path is empty.")
 
@@ -120,10 +120,10 @@ def normalize_relative_path(relative_path):
 
 def resolve_project_path(project_dir, relative_path):
     """
-    Mengubah path relatif menjadi path absolut di dalam proyek.
+    Turns a relative path into an absolute path inside the project.
 
-    Menolak path yang keluar dari folder proyek (misal '../..') dan path
-    yang menyentuh folder internal .seratex.
+    Refuses paths that leave the project folder (such as '../..') and paths
+    in the internal .seratex folder.
     """
     cleaned = normalize_relative_path(relative_path)
     parts = cleaned.split("/")
@@ -172,7 +172,7 @@ def is_text_file(path):
 
 
 # ---------------------------------------------------------------------------
-# Pengaturan proyek
+# Project settings
 # ---------------------------------------------------------------------------
 
 def default_settings(name):
@@ -262,8 +262,8 @@ def update_settings(project_dir, changes):
     if "shell_escape" in changes:
         settings["shell_escape"] = bool(changes["shell_escape"])
 
-        # Menyalakan shell-escape berarti isi proyek dipercaya, termasuk
-        # latexmkrc yang tadinya diabaikan karena proyek pernah dibagikan.
+        # Turning on shell-escape means the project is trusted, including a
+        # latexmkrc that was ignored because the project had been shared.
         if settings["shell_escape"]:
             settings["ignore_latexmkrc"] = False
 
@@ -272,7 +272,7 @@ def update_settings(project_dir, changes):
 
     save_settings(project_dir, settings)
 
-    # Hasil kompilasi mesin lama bisa membingungkan latexmk, jadi dibersihkan.
+    # Output from the old engine can confuse latexmk, so it is removed.
     if settings["engine"] != old_engine:
         clear_build(project_dir)
 
@@ -281,10 +281,10 @@ def update_settings(project_dir, changes):
 
 def prepare_for_sharing(project_dir):
     """
-    Mematikan hal-hal yang bisa menjalankan perintah di laptop pembagi.
+    Turns off everything that could run commands on the host's computer.
 
-    Tetap mati setelah berbagi selesai, sebab tamu mungkin sudah mengubah
-    isi dokumen. Pemilik menyalakannya lagi lewat Project settings.
+    It stays off after sharing ends, because guests may have changed the
+    document. The owner can turn it on again in Project settings.
     """
     settings = load_settings(project_dir)
     check_shared_settings(settings)
@@ -310,7 +310,7 @@ def clear_build(project_dir):
 
 
 # ---------------------------------------------------------------------------
-# Daftar proyek dan templat
+# Lists of projects and templates
 # ---------------------------------------------------------------------------
 
 def latest_modification(project_dir):
@@ -433,7 +433,7 @@ def duplicate_project(project_id):
 
 
 def delete_project(project_id):
-    """Memindahkan proyek ke projects/.trash agar masih bisa dipulihkan secara manual."""
+    """Moves a project to projects/.trash, so it can still be restored by hand."""
     project_dir = get_project_dir(project_id)
     os.makedirs(config.PROJECT_TRASH_DIR, exist_ok=True)
 
@@ -443,11 +443,11 @@ def delete_project(project_id):
 
 
 # ---------------------------------------------------------------------------
-# Pohon berkas dan operasi berkas
+# The file tree and file operations
 # ---------------------------------------------------------------------------
 
 def list_tree(project_dir):
-    """Mengembalikan daftar datar semua folder dan berkas proyek."""
+    """Returns a flat list of all folders and files in the project."""
     items = []
 
     for current_dir, dir_names, file_names in os.walk(project_dir):
@@ -492,7 +492,7 @@ def decode_text(raw):
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
-        # Berkas lama dari editor Windows sering memakai Latin-1/CP1252.
+        # Old files from Windows editors often use Latin-1/CP1252.
         return raw.decode("cp1252", errors="replace")
 
 
@@ -500,8 +500,8 @@ def write_text_file(project_dir, relative_path, content):
     path = resolve_project_path(project_dir, relative_path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
-    # Tulis ke berkas sementara lalu ganti, agar berkas tidak rusak
-    # bila listrik padam di tengah penyimpanan.
+    # Write to a temporary file and then swap it, so the file is not
+    # damaged if the power fails while saving.
     temporary_path = path + ".seratex-tmp"
 
     with open(temporary_path, "w", encoding="utf-8", newline="") as text_file:
@@ -511,7 +511,7 @@ def write_text_file(project_dir, relative_path, content):
 
 
 def _replace_file(temporary_path, path):
-    """Windows menolak mengganti berkas yang sedang dibaca program lain."""
+    """Windows refuses to replace a file that another program is reading."""
     for _ in range(REPLACE_ATTEMPTS):
         try:
             os.replace(temporary_path, path)
@@ -563,7 +563,7 @@ def rename_entry(project_dir, old_relative, new_relative):
     os.makedirs(os.path.dirname(new_path), exist_ok=True)
     os.rename(old_path, new_path)
 
-    # Bila berkas utama diganti namanya, pengaturan ikut diperbarui.
+    # If the main file was renamed, the settings follow.
     settings = load_settings(project_dir)
     old_main = os.path.realpath(os.path.join(project_dir, settings["main"]))
 
@@ -573,7 +573,7 @@ def rename_entry(project_dir, old_relative, new_relative):
 
 
 def delete_entry(project_dir, relative_path):
-    """Memindahkan berkas ke .seratex/trash, bukan menghapus permanen."""
+    """Moves a file to .seratex/trash instead of deleting it for good."""
     path = resolve_project_path(project_dir, relative_path)
 
     if not os.path.exists(path):
@@ -608,11 +608,11 @@ def save_upload(project_dir, relative_path, data):
 
 
 # ---------------------------------------------------------------------------
-# Impor dan ekspor ZIP (misal dari Overleaf)
+# Importing and exporting ZIP files (such as from Overleaf)
 # ---------------------------------------------------------------------------
 
 def _common_top_folder(names):
-    """Bila semua isi ZIP berada di satu folder, kembalikan nama folder itu."""
+    """If everything in the ZIP is in one folder, returns the name of that folder."""
     top_parts = set()
 
     for name in names:
@@ -702,7 +702,7 @@ def import_zip(data, name):
 
             refuse_program_file(relative)
 
-            # resolve_project_path menolak path berbahaya seperti '../../x'.
+            # resolve_project_path refuses dangerous paths such as '../../x'.
             target = resolve_project_path(project_dir, relative)
             os.makedirs(os.path.dirname(target), exist_ok=True)
 
@@ -735,7 +735,7 @@ def export_zip(project_dir):
 
 
 # ---------------------------------------------------------------------------
-# Label, kutipan, dan berkas untuk pelengkapan otomatis
+# Labels, citations, and files for autocomplete
 # ---------------------------------------------------------------------------
 
 LABEL_PATTERN = re.compile(r"\\label\{([^}]+)\}")

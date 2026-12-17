@@ -1,16 +1,16 @@
-# Hasil setup (Python dan TeX Live portabel, sekitar 3,5 GB)
+# Installed by setup (portable Python and TeX Live, about 3.5 GB)
 runtime/
 
 # User projects ("proyek" up to version 1.1.0)
 projects/
 proyek/
 
-# Peluncur dan ZIP hasil build (lihat setup/launcher/build.ps1 dan release.ps1)
+# Launchers and ZIP files that are built (see setup/launcher/build.ps1 and release.ps1)
 *.exe
 *.zip
 .release/
 
-# Sisa Python dan editor
+# Leftovers of Python and editors
 __pycache__/
 *.pyc
 .vscode/

@@ -1,4 +1,4 @@
-// Dialog untuk membagikan proyek lewat jaringan lokal.
+// The dialog for sharing a project over the local network.
 
 import { getJson, projectUrl, sendJson } from "../api.js";
 import { icon } from "../icons.js";
@@ -10,7 +10,7 @@ function paragraph(text, className = "modal-message") {
     return element("p", { className, text });
 }
 
-/** Mengembalikan true bila proyek mulai dibagikan. */
+/** Returns true if the project is now shared. */
 export async function showStartSharingDialog(projectId, settings) {
     const nameInput = element("input", {
         className: "input",
@@ -85,7 +85,7 @@ function linkRow(link) {
     ]);
 }
 
-/** Mengembalikan true bila pengguna memilih berhenti berbagi. */
+/** Returns true if the user chose to stop sharing. */
 export async function showSharingDialog(projectId) {
     const share = await getJson(projectUrl(projectId, "/share"));
     const [mainLink, ...otherLinks] = share.links;
@@ -129,7 +129,7 @@ export async function showSharingDialog(projectId) {
     return result === "stop";
 }
 
-/** Deretan lingkaran berinisial di bilah atas. */
+/** The row of circles with initials in the top bar. */
 export function renderPeople(container, people, ownClientId, onSelect) {
     container.replaceChildren();
     container.hidden = people.length === 0;

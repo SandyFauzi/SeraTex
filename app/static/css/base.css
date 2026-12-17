@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SeraTex: tema dan komponen dasar
+   SeraTex: theme and basic components
    ========================================================================== */
 
 :root,
@@ -17,7 +17,7 @@
 
     --text: #e8e9eb;
     --text-muted: #a0a5ad;
-    /* Minimal 4,5:1 di atas semua latar tema gelap (WCAG AA). */
+    /* At least 4.5:1 on every background of the dark theme (WCAG AA). */
     --text-faint: #858a93;
 
     --primary: #f1f2f4;
@@ -39,7 +39,7 @@
     --editor-selection: rgba(138, 180, 255, 0.24);
     --pdf-bg: #0b0c0e;
 
-    /* Warna peserta yang menyunting bersama. */
+    /* Colours of the people editing together. */
     --person-text: #111214;
     --person-0: #7fb0ff;
     --person-1: #f3a06b;
@@ -68,7 +68,7 @@
 
     --text: #1c1d1f;
     --text-muted: #5f636a;
-    /* Minimal 4,5:1 di atas semua latar tema terang (WCAG AA). */
+    /* At least 4.5:1 on every background of the light theme (WCAG AA). */
     --text-faint: #696d74;
 
     --primary: #17181b;
@@ -160,7 +160,7 @@ a {
     background: var(--editor-selection);
 }
 
-/* Bilah gulir tipis */
+/* Thin scroll bars */
 * {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
@@ -192,7 +192,7 @@ a {
 }
 
 /* ==========================================================================
-   Tombol dan isian
+   Buttons and fields
    ========================================================================== */
 
 .btn {
@@ -338,7 +338,7 @@ a {
     accent-color: var(--brand);
 }
 
-/* Sakelar (toggle) */
+/* Toggle switch */
 .toggle {
     display: inline-flex;
     align-items: center;
@@ -404,7 +404,7 @@ a {
 }
 
 /* ==========================================================================
-   Dialog
+   Dialogs
    ========================================================================== */
 
 .modal-backdrop {
@@ -482,7 +482,7 @@ a {
 }
 
 /* ==========================================================================
-   Toast dan menu
+   Toasts and menus
    ========================================================================== */
 
 .toast-stack {

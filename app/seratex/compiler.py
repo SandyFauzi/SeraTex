@@ -1,9 +1,9 @@
 """
-Kompilasi proyek LaTeX dengan latexmk.
+Compiles LaTeX projects with latexmk.
 
-latexmk menjalankan pdfLaTeX/XeLaTeX/LuaLaTeX, biber/BibTeX, dan
-kompilasi ulang sebanyak yang dibutuhkan agar rujukan dan daftar isi benar.
-Hasilnya disimpan di .seratex/build agar folder proyek tetap bersih.
+latexmk runs pdfLaTeX/XeLaTeX/LuaLaTeX and biber/BibTeX, and compiles as
+many times as needed to get cross-references and the table of contents
+right. The output goes in .seratex/build to keep the project folder clean.
 """
 
 import os
@@ -24,7 +24,7 @@ ENGINE_FLAGS = {
     "lualatex": "-lualatex",
 }
 
-# Satu kunci per proyek agar dua kompilasi tidak berjalan bersamaan.
+# One lock per project, so that two compiles never run at the same time.
 _locks = {}
 _locks_guard = threading.Lock()
 
@@ -38,7 +38,7 @@ def _project_lock(project_id):
 
 
 def output_paths(project_dir, settings):
-    """Path PDF, log, dan synctex hasil kompilasi untuk berkas utama proyek."""
+    """Paths of the PDF, log, and SyncTeX file made from the project's main file."""
     build = projects.build_dir(project_dir)
     stem = os.path.splitext(os.path.basename(settings["main"]))[0]
 
@@ -52,15 +52,15 @@ def output_paths(project_dir, settings):
 
 
 def _kill_process_tree(process):
-    """Menghentikan latexmk beserta proses anaknya (pdflatex, biber, dll.)."""
+    """Stops latexmk and the programs it started (pdflatex, biber, and so on)."""
     if os.name == "nt":
         subprocess.run(
             ["taskkill", "/F", "/T", "/PID", str(process.pid)],
             capture_output=True,
         )
     else:
-        # latexmk dijalankan sebagai pemimpin grup proses (start_new_session),
-        # jadi seluruh grup bisa dihentikan sekaligus.
+        # latexmk leads its own process group (start_new_session), so the
+        # whole group can be stopped at once.
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -99,7 +99,7 @@ def _build_command(latexmk, settings, build_relative):
 
 
 def _refuse_planted_programs(project_dir):
-    """Penjelasannya ada di projects.PROGRAM_EXTENSIONS."""
+    """Explained at projects.PROGRAM_EXTENSIONS."""
     for name in os.listdir(project_dir):
         if projects.is_program_file(name):
             raise ApiError(
@@ -190,7 +190,7 @@ def compile_project(project_id):
     else:
         status = "success"
 
-    # Bila log tidak ada sama sekali, tampilkan keluaran latexmk sebagai gantinya.
+    # Without any log, show the output of latexmk instead.
     if not log_text and not entries:
         entries.append({
             "level": "error",

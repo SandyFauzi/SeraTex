@@ -1,4 +1,4 @@
-// Panel "Document outline": daftar judul bagian yang bisa diklik.
+// The "Document outline" panel: a list of headings to click.
 
 import { element } from "../ui.js";
 

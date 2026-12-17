@@ -1,5 +1,5 @@
-// Sambungan ke proyek bersama: mengirim suntingan, menerima kabar dari
-// server, dan menampilkan kursor peserta lain. Sisi servernya ada di
+// The connection to a shared project: sends edits, receives news from the
+// server, and shows the cursors of the others. The server side is in
 // app/seratex/live.py.
 
 import { getJson, projectUrl, sendJson, setClientId, withQuery } from "../api.js";
@@ -49,12 +49,12 @@ export class LiveSession {
     }
 
     // -----------------------------------------------------------------------
-    // Sambungan
+    // Connection
     // -----------------------------------------------------------------------
 
     connect() {
-        // Satu tab hanya boleh punya satu sambungan: server memutus yang lama
-        // begitu yang baru datang.
+        // A tab may only have one connection: the server drops the old one as
+        // soon as a new one arrives.
         window.clearTimeout(this.reconnectTimer);
         this.source?.close();
 
@@ -71,7 +71,7 @@ export class LiveSession {
             this.isConnected = false;
             this.callbacks.onStatus();
 
-            // Browser menyambung lagi sendiri, kecuali bila server menolak.
+            // The browser reconnects by itself, unless the server refuses.
             if (source.readyState === EventSource.CLOSED) {
                 this.checkIfEnded();
             }
@@ -82,7 +82,7 @@ export class LiveSession {
         this.isConnected = true;
         this.callbacks.onStatus();
 
-        // Kabar selama terputus tidak diterima, jadi semuanya diperiksa ulang.
+        // News sent while disconnected is lost, so everything is checked again.
         for (const document of this.documents.values()) {
             this.catchUp(document);
 
@@ -186,10 +186,10 @@ export class LiveSession {
     }
 
     // -----------------------------------------------------------------------
-    // Dokumen
+    // Documents
     // -----------------------------------------------------------------------
 
-    /** data: jawaban GET /file, berisi document, version, dan content. */
+    /** data: the answer to GET /file, with document, version, and content. */
     attach(doc, data) {
         const document = new LiveDocument({
             id: data.document,
@@ -201,7 +201,7 @@ export class LiveSession {
 
         this.documents.set(document.id, document);
 
-        // Suntingan yang masuk di antara pembacaan berkas dan baris ini.
+        // Edits that came in between reading the file and this line.
         this.catchUp(document);
 
         if (document.pending) {
@@ -245,7 +245,7 @@ export class LiveSession {
         this.post(document);
     }
 
-    /** Konfirmasi datang lewat kabar "edit" milik sendiri, bukan dari jawaban ini. */
+    /** The confirmation comes as news of one's own "edit", not from this answer. */
     async post(document) {
         const request = document.request;
 
@@ -296,7 +296,7 @@ export class LiveSession {
         this.callbacks.onStatus();
     }
 
-    /** Mengambil suntingan yang terlewat, lalu menerapkannya berurutan. */
+    /** Fetches the edits that were missed, then applies them in order. */
     async catchUp(document) {
         if (document.isCatchingUp) {
             document.needsCatchUp = true;
@@ -337,7 +337,7 @@ export class LiveSession {
         }
     }
 
-    /** Jalan terakhir bila versi di browser dan server tidak lagi cocok. */
+    /** The last resort when the versions in the browser and on the server no longer match. */
     async reload(document) {
         const path = this.callbacks.pathOf(document);
         const data = await getJson(withQuery(projectUrl(this.projectId, "/file"), { path }));
@@ -348,7 +348,7 @@ export class LiveSession {
         this.callbacks.onStatus();
     }
 
-    /** Menunggu sampai semua suntingan diterima server. */
+    /** Waits until the server has received every edit. */
     async whenSynced() {
         const deadline = Date.now() + SYNC_TIMEOUT;
 
@@ -362,7 +362,7 @@ export class LiveSession {
     }
 
     // -----------------------------------------------------------------------
-    // Kursor dan peserta
+    // Cursors and people
     // -----------------------------------------------------------------------
 
     setCurrent(document) {
@@ -384,7 +384,7 @@ export class LiveSession {
     sendCursor() {
         const document = this.current;
 
-        // Suntingan yang belum dikonfirmasi membawa posisi kursornya sendiri.
+        // Edits that are not confirmed yet carry their own cursor position.
         if (!document || !this.isConnected || document.hasUnsent) {
             return;
         }
@@ -402,13 +402,13 @@ export class LiveSession {
             version: document.version,
             cursor,
         }).catch(() => {
-            // Posisi berikutnya akan menggantikan yang gagal terkirim.
+            // The next position will replace the one that could not be sent.
         });
     }
 
     onPeople({ version, list }) {
-        // Daftar yang dibaca bersama berkas bisa tiba setelah kabar yang
-        // lebih baru.
+        // The list that was read together with the files can arrive after
+        // newer news.
         if (version < this.peopleVersion) {
             return;
         }

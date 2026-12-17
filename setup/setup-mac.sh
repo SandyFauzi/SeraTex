@@ -1,29 +1,29 @@
 #!/bin/bash
 #
-# Setup SeraTex untuk macOS (EKSPERIMENTAL: belum diuji di Mac).
+# SeraTex Setup for macOS (EXPERIMENTAL: not tested on a Mac).
 #
-# Menyiapkan dua komponen yang dibutuhkan SeraTex:
-#   1. Python (portabel: python-build-standalone di runtime/python-mac)
-#   2. LaTeX (portabel: TeX Live di runtime/texlive-mac)
+# Prepares the two things SeraTex needs:
+#   1. Python (portable: python-build-standalone in runtime/python-mac)
+#   2. LaTeX (portable: TeX Live in runtime/texlive-mac)
 #
-# Bila Python atau LaTeX (misal MacTeX) sudah terpasang dan lolos uji,
-# setup memakainya dan tidak memasang salinan kedua.
+# If Python or LaTeX (such as MacTeX) is already there and passes the test,
+# setup uses it and does not install a second copy.
 #
-# Tidak memakai sudo, tidak mengubah PATH sistem, dan tidak menulis ke
-# ~/Library. Berkas sementara disimpan di runtime/tmp.
+# Does not use sudo, change the system PATH, or write to ~/Library.
+# Temporary files go in runtime/tmp.
 #
-# Dijalankan lewat SETUP.command. Pilihan:
-#   --portable      selalu pasang versi portabel walau sudah ada di Mac
-#   --unattended    tanpa pertanyaan, dan SeraTex tidak dibuka di akhir
-#   --mirror URL    paksa memakai mirror TeX Live tertentu (folder tlnet)
+# Run through SETUP.command. Options:
+#   --portable      always install portable copies, even if the Mac has its own
+#   --unattended    ask nothing, and do not open SeraTex at the end
+#   --mirror URL    use one particular TeX Live mirror (its tlnet folder)
 #
-# Ditulis untuk bash 3.2 bawaan macOS (tanpa fitur bash 4 ke atas).
+# Written for bash 3.2, which ships with macOS (no features of bash 4 or later).
 
 set -u
 
 
 # ---------------------------------------------------------------------------
-# Konfigurasi
+# Configuration
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -40,7 +40,7 @@ OLD_TEXLIVE_READY_MARKER="$TEXLIVE_DIR/seratex-siap.txt"
 TEMP_DIR="$RUNTIME_DIR/tmp"
 LOG_FILE="$RUNTIME_DIR/setup-mac.log"
 
-# Lokasi Python Mac yang dipilih setup; dibaca SeraTex.command.
+# The Python on this Mac that setup chose; read by SeraTex.command.
 PYTHON_PATH_FILE="$RUNTIME_DIR/python-path-mac.txt"
 
 PYTHON_SERIES="3.12"
@@ -54,7 +54,7 @@ TEXLIVE_MIRRORS=(
     "https://mirrors.mit.edu/CTAN/systems/texlive/tlnet"
 )
 
-# Sama dengan versi Windows (setup/setup.ps1).
+# The same as in the Windows version (setup/setup.ps1).
 TEXLIVE_COLLECTIONS=(
     "collection-basic"
     "collection-latex"
@@ -73,8 +73,8 @@ TEXLIVE_COLLECTIONS=(
     "collection-langother"
 )
 
-# Berkas yang harus ada agar templat dan toolbar SeraTex dapat dipakai
-# dengan LaTeX yang sudah terpasang di Mac.
+# Files that must be there for the SeraTex templates and toolbar to work with
+# the LaTeX already on this Mac.
 REQUIRED_TEX_FILES=(
     "amsmath.sty"
     "graphicx.sty"
@@ -115,7 +115,7 @@ done
 
 
 # ---------------------------------------------------------------------------
-# Tampilan pesan
+# Messages
 # ---------------------------------------------------------------------------
 
 write_step() {
@@ -149,7 +149,7 @@ stop_setup() {
     echo "The full log is in: $LOG_FILE"
     printf '[FAILED] %s\n' "$1" >> "$LOG_FILE"
 
-    # Jendela ditahan agar pesan galat sempat dibaca.
+    # Hold the window so there is time to read the error.
     wait_for_enter "Press Enter to close this window."
     exit 1
 }
@@ -167,7 +167,7 @@ download() {
 
 
 # ---------------------------------------------------------------------------
-# Pemeriksaan awal
+# First checks
 # ---------------------------------------------------------------------------
 
 check_location() {
@@ -178,9 +178,9 @@ check_location() {
         stop_setup "This script is for macOS only. On Windows, run SETUP.exe or SETUP.bat."
     fi
 
-    # TeX Live dan beberapa program LaTeX bermasalah dengan spasi,
-    # karakter khusus, atau huruf non-ASCII pada path. Folder iCloud
-    # (berisi spasi dan ~) juga tertolak, dan memang sebaiknya dihindari.
+    # TeX Live and some LaTeX programs have trouble with spaces, special
+    # characters, and non-ASCII letters in paths. This also refuses iCloud
+    # folders (which contain spaces and ~), and those are best avoided anyway.
     if printf '%s' "$ROOT_DIR" | LC_ALL=C grep -q '[^A-Za-z0-9/._-]'; then
         stop_setup "The folder path contains spaces or special characters. Move the SeraTex folder to a simple path, such as ~/SeraTex, then run SETUP again."
     fi
@@ -189,7 +189,7 @@ check_location() {
 }
 
 check_free_space() {
-    # Hanya TeX Live portabel yang membutuhkan ruang besar.
+    # Only the portable TeX Live needs a lot of space.
     local free_kb
     local free_gb
     free_kb="$(df -Pk "$ROOT_DIR" | awk 'NR == 2 { print $4 }')"
@@ -203,7 +203,7 @@ check_free_space() {
 
 
 # ---------------------------------------------------------------------------
-# Python dan LaTeX yang sudah ada di Mac
+# Python and LaTeX already on this Mac
 # ---------------------------------------------------------------------------
 
 find_system_python() {
@@ -217,8 +217,8 @@ find_system_python() {
         return
     fi
 
-    # /usr/bin/python3 hanya penghubung ke Command Line Tools. Tanpa alat
-    # itu, menjalankannya memunculkan dialog instalasi Apple.
+    # /usr/bin/python3 is only a link to the Command Line Tools. Without
+    # those tools, running it opens Apple's installation dialog.
     if [ "$candidate" = "/usr/bin/python3" ] && ! xcode-select -p > /dev/null 2>&1; then
         return
     fi
@@ -229,7 +229,7 @@ find_system_python() {
 }
 
 test_system_latex() {
-    # Uji kompilasi sungguhan memakai LaTeX yang sudah terpasang.
+    # A real compile with the LaTeX already on this Mac.
     local test_dir="$TEMP_DIR/system-latex"
     local compiled=1
     mkdir -p "$test_dir"
@@ -253,12 +253,12 @@ DOCUMENT
 }
 
 use_system_latex() {
-    # Berhasil (0) bila LaTeX yang sudah ada di Mac siap dipakai.
+    # Succeeds (0) if the LaTeX already on this Mac is ready to use.
     local program
     local file
     local missing=""
 
-    # Terminal yang dibuka sebelum MacTeX terpasang belum mengenal foldernya.
+    # A Terminal opened before MacTeX was installed does not know its folder yet.
     if [ -d "/Library/TeX/texbin" ]; then
         export PATH="$PATH:/Library/TeX/texbin"
     fi
@@ -345,10 +345,10 @@ install_python() {
             ;;
     esac
 
-    # python-build-standalone menyediakan Python yang bisa dipindah-pindah
-    # tanpa dipasang ke sistem. Nama berkas rilis terbaru dicari lewat API
-    # GitHub agar skrip tidak bergantung pada satu tanggal rilis. Tanda "+"
-    # pada nama berkas ditulis "%2B" di alamat unduhan.
+    # python-build-standalone provides a Python that can be moved around
+    # without installing it in the system. The file name of the latest release
+    # comes from the GitHub API, so this script does not depend on one release
+    # date. The "+" in the file name is written as "%2B" in the download address.
     local release_json="$TEMP_DIR/python-release.json"
     local api_url="https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
     download "$api_url" "$release_json"
@@ -391,7 +391,7 @@ install_python() {
 
 
 # ---------------------------------------------------------------------------
-# TeX Live portabel
+# Portable TeX Live
 # ---------------------------------------------------------------------------
 
 select_mirror() {
@@ -459,8 +459,8 @@ write_profile() {
 }
 
 find_texlive_bin() {
-    # Nama folder biner Mac di TeX Live: universal-darwin (atau
-    # x86_64-darwinlegacy untuk Mac lama).
+    # The program folder for Macs in TeX Live: universal-darwin (or
+    # x86_64-darwinlegacy on older Macs).
     local candidate
 
     for candidate in "$TEXLIVE_DIR"/bin/*darwin*; do
@@ -553,7 +553,7 @@ install_texlive() {
             ;;
     esac
 
-    # Penanda ini memberi tahu SeraTex bahwa TeX Live portabel siap dipakai.
+    # This marker tells SeraTex that the portable TeX Live is ready to use.
     echo "Portable TeX Live is ready: $version" > "$TEXLIVE_READY_MARKER"
     write_good "TeX Live installed: $version"
 }
@@ -622,7 +622,7 @@ DOCUMENT
         (cd "$warmup_dir" && latexmk -C test.tex > /dev/null 2>&1)
     done
 
-    # Biber membongkar dirinya ke folder par-* di TMPDIR pada jalan pertama.
+    # The first time it runs, biber unpacks itself into a par-* folder in TMPDIR.
     write_info "Preparing biber (bibliographies)"
 
     if biber --version >> "$LOG_FILE" 2>&1; then
@@ -637,7 +637,7 @@ DOCUMENT
 clear_temp_files() {
     write_step "Removing temporary files"
 
-    # Folder par-* adalah cache biber dan sengaja disimpan.
+    # The par-* folders are the biber cache and are kept on purpose.
     find "$TEMP_DIR" -mindepth 1 -maxdepth 1 ! -name 'par-*' -exec rm -rf {} +
 
     write_good "Done."
@@ -645,13 +645,13 @@ clear_temp_files() {
 
 
 # ---------------------------------------------------------------------------
-# Alur utama
+# Main steps
 # ---------------------------------------------------------------------------
 
 mkdir -p "$RUNTIME_DIR" "$TEMP_DIR"
 
-# Semua program yang dijalankan dari sini memakai folder sementara milik
-# SeraTex, bukan /var/folders.
+# Every program started from here uses SeraTex's own temporary folder, not
+# /var/folders.
 export TMPDIR="$TEMP_DIR"
 
 echo "" >> "$LOG_FILE"
@@ -690,8 +690,8 @@ if [ "$UNATTENDED" -eq 1 ]; then
     exit 0
 fi
 
-# Peringatan dibiarkan terbaca dulu; bila semua lancar, SeraTex langsung
-# dibuka di jendela Terminal yang sama.
+# Leave time to read a warning. If everything went well, SeraTex opens right
+# away in the same Terminal window.
 if [ "$CACHES_READY" -eq 0 ]; then
     write_warn "A test document failed to compile. SeraTex can still be opened, but check $LOG_FILE"
     wait_for_enter "Press Enter to open SeraTex."

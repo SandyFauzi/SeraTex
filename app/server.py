@@ -1,14 +1,14 @@
 """
-SeraTex: editor LaTeX lokal di browser.
+SeraTex: a local LaTeX editor in the browser.
 
-Menjalankan server di 127.0.0.1 lalu membuka browser, mirip Jupyter
-Notebook. Hanya memakai pustaka standar Python, sehingga cukup dijalankan
-dengan Python portabel yang dipasang setup.
+Starts a server on 127.0.0.1 and opens the browser, like Jupyter Notebook.
+It uses only the Python standard library, so the portable Python installed
+by setup is enough to run it.
 
-Cara pakai:
-    python server.py                 jalankan dan buka browser
-    python server.py --port 9000     pakai port lain
-    python server.py --no-browser    jangan buka browser otomatis
+Usage:
+    python server.py                 start and open the browser
+    python server.py --port 9000     use another port
+    python server.py --no-browser    do not open the browser
 """
 
 import argparse
@@ -17,7 +17,7 @@ import sys
 import threading
 import webbrowser
 
-# Python embeddable tidak otomatis menambahkan folder skrip ke sys.path.
+# The embeddable Python does not add the folder of the script to sys.path.
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
@@ -54,7 +54,7 @@ def print_banner(url, engine):
 
 
 def main():
-    # Cetak setiap baris langsung, juga saat keluaran dialihkan ke berkas.
+    # Print every line right away, also when the output goes to a file.
     sys.stdout.reconfigure(line_buffering=True)
 
     arguments = parse_arguments()

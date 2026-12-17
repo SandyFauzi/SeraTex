@@ -1,11 +1,11 @@
 """
-Sinkronisasi posisi antara kode sumber dan PDF (SyncTeX).
+Matches positions in the source with positions in the PDF (SyncTeX).
 
-  forward : baris di editor  -> posisi di PDF
-  reverse : klik di PDF      -> baris di editor
+  forward : a line in the editor  -> a position in the PDF
+  reverse : a click in the PDF    -> a line in the editor
 
-Koordinat PDF memakai satuan point (1/72 inci) dengan titik asal di
-pojok kiri atas halaman, sama seperti keluaran program synctex.
+PDF coordinates are in points (1/72 inch) from the top left corner of the
+page, the same as in the output of the synctex program.
 """
 
 import os
@@ -36,7 +36,7 @@ def _run_synctex(arguments, project_dir):
 
 
 def _parse_records(output):
-    """Membaca keluaran synctex berupa baris 'Kunci:Nilai' menjadi daftar record."""
+    """Reads synctex output, made of 'Key:Value' lines, into a list of records."""
     records = []
     current = None
     inside_result = False
@@ -54,7 +54,7 @@ def _parse_records(output):
 
         key, value = line.split(":", 1)
 
-        # Setiap record baru diawali kunci Output (forward) atau Output/Input (reverse).
+        # Every record starts with the key Output (forward) or Output/Input (reverse).
         if key == "Output" or current is None:
             current = {}
             records.append(current)
@@ -78,15 +78,15 @@ def forward(project_id, relative_file, line, column):
     settings = projects.load_settings(project_dir)
     paths = _require_pdf(project_dir, settings)
 
-    # Pastikan berkasnya memang ada di dalam proyek.
+    # Make sure the file really is in the project.
     projects.resolve_project_path(project_dir, relative_file)
     cleaned_file = projects.normalize_relative_path(relative_file)
 
     pdf_relative = os.path.relpath(paths["pdf"], project_dir)
     absolute_file = os.path.join(project_dir, *cleaned_file.split("/"))
 
-    # synctex mencocokkan nama berkas persis seperti yang dicatat TeX.
-    # TeX Live biasanya mencatat './main.tex', MiKTeX mencatat path absolut.
+    # synctex matches file names exactly as TeX recorded them. TeX Live
+    # usually records './main.tex', while MiKTeX records an absolute path.
     candidates = [
         cleaned_file,
         "./" + cleaned_file,
@@ -142,7 +142,7 @@ def reverse(project_id, page, x, y):
         try:
             common = os.path.commonpath([absolute_path, project_root])
         except ValueError:
-            # Berbeda drive, berarti pasti di luar proyek.
+            # A different drive, so certainly outside the project.
             continue
 
         if os.path.normcase(common) != os.path.normcase(project_root):

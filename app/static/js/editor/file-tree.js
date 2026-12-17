@@ -1,4 +1,4 @@
-// Pohon berkas proyek di sidebar.
+// The project's file tree in the sidebar.
 
 import { icon } from "../icons.js";
 import { element, escapeHtml, showMenu } from "../ui.js";
@@ -23,7 +23,7 @@ function fileType(path) {
     return "other";
 }
 
-/** Mengubah daftar datar dari server menjadi struktur bersarang. */
+/** Turns the flat list from the server into a nested structure. */
 function buildNodes(items) {
     const root = { name: "", path: "", type: "folder", children: [] };
     const folders = new Map([["", root]]);
@@ -187,8 +187,8 @@ export class FileTree {
 
         row.addEventListener("click", activate);
 
-        // Papan ketik: Enter/Spasi membuka, panah atas/bawah berpindah baris.
-        // Tombol Menu atau Shift+F10 memicu "contextmenu" secara bawaan.
+        // Keyboard: Enter/Space opens, the up and down arrows move between rows.
+        // The Menu key or Shift+F10 triggers "contextmenu" by default.
         row.addEventListener("keydown", (event) => {
             if (event.target !== row) {
                 return;
@@ -219,8 +219,8 @@ export class FileTree {
         row.addEventListener("contextmenu", (event) => {
             event.preventDefault();
 
-            // Dari tombol Menu/Shift+F10 koordinatnya bisa 0; tampilkan
-            // menu di bawah baris itu.
+            // The Menu key and Shift+F10 can give coordinates of 0; show
+            // the menu below the row then.
             if (event.clientX === 0 && event.clientY === 0) {
                 const box = row.getBoundingClientRect();
                 this.showContextMenu(node, box.left + 24, box.bottom + 4);
@@ -274,7 +274,7 @@ export class FileTree {
         ]);
     }
 
-    // Seret berkas dari Windows Explorer ke pohon untuk mengunggah.
+    // Drag files from Windows Explorer onto the tree to upload them.
     setupDropTarget() {
         const container = this.container;
 

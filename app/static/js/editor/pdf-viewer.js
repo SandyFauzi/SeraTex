@@ -1,4 +1,4 @@
-// Penampil PDF berbasis pdf.js dengan zoom, navigasi halaman, dan SyncTeX.
+// PDF viewer based on pdf.js, with zoom, page navigation, and SyncTeX.
 
 import * as pdfjsLib from "/static/vendor/pdfjs/pdf.min.mjs";
 
@@ -6,7 +6,7 @@ import { PdfTextSelection } from "./pdf-text-selection.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/vendor/pdfjs/pdf.worker.min.mjs";
 
-// pdf.js memakai 1 unit = 1 point (1/72 inci); layar memakai 96 piksel per inci.
+// In pdf.js, 1 unit = 1 point (1/72 inch); screens use 96 pixels per inch.
 const POINTS_TO_CSS = 96 / 72;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -59,7 +59,7 @@ export class PdfViewer {
     }
 
     // -----------------------------------------------------------------------
-    // Memuat dokumen
+    // Loading a document
     // -----------------------------------------------------------------------
 
     async load(url) {
@@ -101,8 +101,8 @@ export class PdfViewer {
             this.zoom = this.computeFitZoom(pages);
         }
 
-        // Halaman baru disiapkan di luar layar dulu, lalu ditukar sekaligus
-        // agar pratinjau tidak berkedip saat kompilasi otomatis.
+        // New pages are prepared off screen and then swapped in at once, so
+        // the preview does not flicker during automatic compiles.
         const newHost = document.createElement("div");
         newHost.className = this.pagesHost.className;
 
@@ -114,7 +114,7 @@ export class PdfViewer {
         const preRender = [anchorIndex, anchorIndex + 1].filter((index) => index >= 0 && index < pages.length);
         await Promise.all(preRender.map((index) => this.renderPage(pages[index])));
 
-        // Halaman tidak ditukar selagi pengguna menyeret untuk memilih teks.
+        // Pages are not swapped while someone is dragging to select text.
         await this.textSelection.whenPointerReleased();
 
         if (token !== this.loadToken) {
@@ -188,12 +188,12 @@ export class PdfViewer {
         pageInfo.wrapper.style.width = `${Math.floor(pageInfo.widthPt * this.cssScale)}px`;
         pageInfo.wrapper.style.height = `${Math.floor(pageInfo.heightPt * this.cssScale)}px`;
 
-        // Dipakai lapisan teks pdf.js untuk menyesuaikan ukuran huruf.
+        // The pdf.js text layer uses this to set the size of the letters.
         pageInfo.wrapper.style.setProperty("--scale-factor", String(this.cssScale));
     }
 
     // -----------------------------------------------------------------------
-    // Menggambar halaman
+    // Drawing pages
     // -----------------------------------------------------------------------
 
     onIntersection(entries) {
@@ -231,7 +231,7 @@ export class PdfViewer {
 
         const viewport = pageInfo.page.getViewport({ scale: scale * pixelRatio });
 
-        // Gambar ke kanvas baru agar halaman lama tetap terlihat sampai selesai.
+        // Draw on a new canvas, so the old page stays visible until it is done.
         const canvas = document.createElement("canvas");
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
@@ -267,8 +267,8 @@ export class PdfViewer {
         try {
             await this.textSelection.addTo(pageInfo.wrapper, pageInfo.page);
         } catch (error) {
-            // Dokumen bisa sudah diganti kompilasi berikutnya. Gambar
-            // halamannya tetap tampil walau teksnya gagal dimuat.
+            // The next compile may already have replaced the document. The page
+            // image stays visible even if its text cannot be loaded.
             console.warn("The PDF text could not be loaded.", error);
         }
     }
@@ -283,7 +283,7 @@ export class PdfViewer {
     }
 
     // -----------------------------------------------------------------------
-    // Posisi gulir
+    // Scroll position
     // -----------------------------------------------------------------------
 
     captureAnchor() {
@@ -332,7 +332,7 @@ export class PdfViewer {
             }
         }
 
-        // Jumlah halaman bisa berubah walau halaman yang dilihat tetap.
+        // The number of pages can change even if the page on screen does not.
         if (current !== this.currentPage || this.pages.length !== this.reportedTotal) {
             this.currentPage = current;
             this.reportedTotal = this.pages.length;
@@ -443,7 +443,7 @@ export class PdfViewer {
         }
     }
 
-    /** Menyorot posisi hasil SyncTeX maju (koordinat dalam point). */
+    /** Highlights the result of a forward SyncTeX search (coordinates in points). */
     highlight(position) {
         const pageInfo = this.pages[position.page - 1];
 

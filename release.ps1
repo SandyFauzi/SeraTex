@@ -1,8 +1,8 @@
 <#
-    Membuat ZIP SeraTex siap bagi di folder .release\.
+    Builds the SeraTex ZIP for a release in .release\.
 
-    Isinya berkas yang tercatat di Git ditambah kedua peluncur .exe. Folder
-    runtime\ dan projects\ tidak pernah ikut, sehingga dokumen pribadi aman.
+    It contains the files tracked by Git and the two .exe launchers. The
+    folders runtime\ and projects\ never go in, so private documents are safe.
 
         powershell -ExecutionPolicy Bypass -File release.ps1
 #>
@@ -45,8 +45,8 @@ foreach ($file in $files) {
     Copy-Item -LiteralPath (Join-Path $RootDir $file) -Destination $destination
 }
 
-# Compress-Archive di PowerShell 5.1 menulis path dengan garis miring
-# terbalik, yang tidak dapat diekstrak dengan benar di macOS.
+# Compress-Archive in PowerShell 5.1 writes paths with backslashes, which
+# cannot be extracted correctly on macOS.
 $tar = Join-Path $env:SystemRoot "System32\tar.exe"
 & $tar -a -c -f $ZipPath -C $StagingDir "SeraTex"
 

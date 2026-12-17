@@ -1,14 +1,14 @@
-// Komponen tampilan bersama: tema, notifikasi, dialog, dan menu.
+// Shared interface components: theme, notifications, dialogs, and menus.
 
 import { icon } from "./icons.js";
 
 const THEME_KEY = "seratex-theme";
 
 // ---------------------------------------------------------------------------
-// Tema gelap/terang
+// Dark and light theme
 // ---------------------------------------------------------------------------
 
-/** Tanpa pilihan tersimpan, tema mengikuti pengaturan terang/gelap sistem. */
+/** Without a saved choice, the theme follows the system's light or dark setting. */
 export function currentTheme() {
     const stored = localStorage.getItem(THEME_KEY);
 
@@ -31,7 +31,7 @@ export function toggleTheme() {
 }
 
 // ---------------------------------------------------------------------------
-// Pembuat elemen sederhana
+// Creating simple elements
 // ---------------------------------------------------------------------------
 
 export function escapeHtml(text) {
@@ -114,7 +114,7 @@ export function formatRelativeTime(unixSeconds) {
 }
 
 // ---------------------------------------------------------------------------
-// Notifikasi singkat (toast)
+// Short notifications (toasts)
 // ---------------------------------------------------------------------------
 
 function toastContainer() {
@@ -150,12 +150,12 @@ export function toast(message, kind = "info", duration = 3200) {
 }
 
 // ---------------------------------------------------------------------------
-// Dialog (modal)
+// Dialogs (modals)
 // ---------------------------------------------------------------------------
 
 /**
- * Membuka dialog. Mengembalikan Promise yang selesai dengan nilai tombol
- * yang ditekan, atau null bila dialog ditutup.
+ * Opens a dialog. Returns a Promise with the value of the button that was
+ * pressed, or null if the dialog was closed.
  *
  * actions: [{ label, value, kind: "primary" | "danger" | "ghost" }]
  */
@@ -284,7 +284,7 @@ export async function promptText({
         onOpen: ({ close }) => {
             input.focus();
 
-            // Pilih nama berkas tanpa ekstensinya, seperti di Windows Explorer.
+            // Select the file name without its extension, as in Windows Explorer.
             const dotIndex = value.lastIndexOf(".");
             const slashIndex = value.lastIndexOf("/");
 
@@ -326,13 +326,13 @@ export async function confirmAction({ title, message, confirmLabel = "Yes", dang
 }
 
 // ---------------------------------------------------------------------------
-// Menu konteks
+// Context menu
 // ---------------------------------------------------------------------------
 
 let activeMenu = null;
 let menuOpener = null;
 
-/** restoreFocus: kembalikan fokus ke elemen yang membuka menu. */
+/** restoreFocus: return the focus to the element that opened the menu. */
 export function closeMenu(restoreFocus = false) {
     if (!activeMenu) {
         return;
@@ -361,7 +361,7 @@ function moveMenuFocus(menu, step) {
 }
 
 /**
- * Menampilkan menu di posisi tertentu.
+ * Shows a menu at a given position.
  * items: [{ label, icon, action, danger, disabled } | "separator"]
  */
 export function showMenu(x, y, items) {
@@ -389,7 +389,7 @@ export function showMenu(x, y, items) {
         menu.appendChild(button);
     }
 
-    // Panah atas/bawah berpindah antarbutir; Tab menutup menu.
+    // The up and down arrows move between items; Tab closes the menu.
     menu.addEventListener("keydown", (event) => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
@@ -403,14 +403,14 @@ export function showMenu(x, y, items) {
     document.body.appendChild(menu);
     activeMenu = menu;
 
-    // Jaga agar menu tidak keluar dari layar.
+    // Keep the menu from going off the screen.
     const bounds = menu.getBoundingClientRect();
     const left = Math.min(x, window.innerWidth - bounds.width - 8);
     const top = Math.min(y, window.innerHeight - bounds.height - 8);
     menu.style.left = `${Math.max(8, left)}px`;
     menu.style.top = `${Math.max(8, top)}px`;
 
-    // Fokus pindah ke menu agar bisa dipakai dengan papan ketik.
+    // The focus moves to the menu, so it can be used with a keyboard.
     moveMenuFocus(menu, 1);
 }
 

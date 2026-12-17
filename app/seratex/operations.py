@@ -1,25 +1,25 @@
 """
-Penggabungan suntingan beberapa orang pada teks yang sama.
+Combines the edits of several people to the same text.
 
-Satu suntingan ditulis sebagai daftar langkah yang berjalan dari awal
-sampai akhir teks:
+One edit is written as a list of steps that run from the start to the end
+of the text:
 
-    bilangan positif   lewati sekian karakter
-    bilangan negatif   hapus sekian karakter
-    teks               sisipkan teks itu
+    positive number   keep this many characters
+    negative number   delete this many characters
+    string            insert this text
 
-Contoh: mengubah "halo dunia" menjadi "halo semua dunia" ditulis
-[5, "semua ", 5].
+For example, changing "hello world" to "hello big world" is written as
+[6, "big ", 5].
 
-Bila dua orang menyunting versi teks yang sama, transform() menyesuaikan
-kedua suntingan sehingga hasil akhirnya sama, mana pun yang diterapkan
-lebih dulu. Teknik ini dikenal sebagai operational transformation.
-Pasangannya di browser adalah static/js/editor/operations.js; aturan
-keduanya harus sama persis.
+If two people edit the same version of a text, transform() adjusts both
+edits so that the result is the same, whichever one is applied first. This
+technique is known as operational transformation. Its counterpart in the
+browser is static/js/editor/operations.js; both must follow exactly the
+same rules.
 
-JavaScript menghitung panjang teks dalam satuan UTF-16: satu emoji
-dihitung dua. Agar posisinya cocok, teks di server disimpan dalam bentuk
-yang sama lewat to_units() dan dikembalikan lewat from_units().
+JavaScript measures text in UTF-16 units, in which one emoji counts as two.
+To make the positions match, the server keeps text in the same form with
+to_units() and converts it back with from_units().
 """
 
 import re
@@ -29,7 +29,7 @@ ASTRAL_CHARACTER = re.compile("[\U00010000-\U0010ffff]")
 
 
 class OperationError(Exception):
-    """Suntingan tidak cocok dengan teks yang dituju."""
+    """The edit does not fit the text it is meant for."""
 
 
 def _split_character(match):
@@ -48,7 +48,7 @@ def from_units(text):
 
 
 def parse(raw_operation):
-    """Memeriksa suntingan dari browser dan mengubah teksnya ke satuan UTF-16."""
+    """Checks an edit from the browser and converts its text to UTF-16 units."""
     if not isinstance(raw_operation, list):
         raise OperationError("The edit is not a list.")
 
@@ -66,7 +66,7 @@ def parse(raw_operation):
 
 
 def append(operation, step):
-    """Menambah langkah, digabung dengan langkah sebelumnya bila sejenis."""
+    """Adds a step, joined with the previous one if it is of the same kind."""
     if step == 0 or step == "":
         return
 
@@ -109,11 +109,11 @@ def apply(text, operation):
 
 def transform(first, second):
     """
-    Menyesuaikan dua suntingan atas teks yang sama.
+    Adjusts two edits to the same text.
 
-    Mengembalikan (first', second') sehingga menerapkan first lalu second'
-    sama hasilnya dengan second lalu first'. Bila keduanya menyisipkan di
-    posisi yang sama, sisipan first berada di depan.
+    Returns (first', second') so that applying first and then second' gives
+    the same result as second and then first'. If both insert at the same
+    position, the text from first comes first.
     """
     first_result = []
     second_result = []
@@ -148,7 +148,7 @@ def transform(first, second):
         elif left > 0 and right < 0:
             append(second_result, -length)
 
-        # Bila keduanya menghapus bagian yang sama, tidak ada sisa pekerjaan.
+        # If both delete the same part, there is nothing left to do.
         left = _remaining(left, length, first_steps)
         right = _remaining(right, length, second_steps)
 
@@ -165,7 +165,7 @@ def _remaining(step, length, steps):
 
 
 def transform_position(position, operation):
-    """Posisi kursor setelah suntingan orang lain diterapkan."""
+    """The cursor position after someone else's edit is applied."""
     read = 0
     result = position
 
@@ -185,7 +185,7 @@ def transform_position(position, operation):
 
 
 def difference(old_text, new_text):
-    """Satu suntingan yang mengubah old_text menjadi new_text."""
+    """One edit that changes old_text into new_text."""
     shortest = min(len(old_text), len(new_text))
     start = 0
 

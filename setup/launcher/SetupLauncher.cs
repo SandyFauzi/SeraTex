@@ -1,5 +1,5 @@
-// SETUP.exe: menjalankan setup\setup.ps1, padanan SETUP.bat.
-// Dibuat ulang dengan setup\launcher\build.ps1.
+// SETUP.exe: runs setup\setup.ps1, like SETUP.bat.
+// Built with setup\launcher\build.ps1.
 
 using System;
 using System.Diagnostics;
@@ -38,8 +38,8 @@ internal static class SetupLauncher
         startInfo.UseShellExecute = false;
         startInfo.WorkingDirectory = rootDir;
 
-        // setup.ps1 menahan jendelanya sendiri bila gagal, dan membuka
-        // SeraTex lalu selesai bila berhasil.
+        // setup.ps1 holds its own window open after a failure. If it succeeds,
+        // it opens SeraTex and then ends.
         Process process = Process.Start(startInfo);
         process.WaitForExit();
         return process.ExitCode;

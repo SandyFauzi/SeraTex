@@ -1,19 +1,20 @@
 """
-Lokasi folder dan persiapan lingkungan.
+Folder locations and preparing the environment.
 
-Semua data SeraTex berada di dalam satu folder:
+Everything SeraTex stores is in one folder:
 
     SeraTex/
-        app/        kode aplikasi (server dan tampilan)
-        projects/   proyek LaTeX milik pengguna
-        runtime/    Python dan TeX Live portabel hasil setup
+        app/        the application (server and interface)
+        projects/   the user's LaTeX projects
+        runtime/    portable Python and TeX Live installed by setup
 
-Bila folder SeraTex berada di path yang tidak cocok untuk TeX Live (misal
-ada spasi), setup Windows menaruh TeX Live di C:/ProgramData/SeraTex.
+If the path of the SeraTex folder does not suit TeX Live (for example
+because it has spaces), setup on Windows puts TeX Live in
+C:/ProgramData/SeraTex.
 
-Windows memakai runtime/python dan runtime/texlive; macOS memakai
-runtime/python-mac dan runtime/texlive-mac, sehingga satu folder bisa
-berisi keduanya tanpa saling menimpa.
+Windows uses runtime/python and runtime/texlive; macOS uses
+runtime/python-mac and runtime/texlive-mac, so one folder can hold both
+without one overwriting the other.
 """
 
 import os
@@ -36,11 +37,11 @@ PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, PROJECT_TRASH_NAME)
 RUNTIME_DIR = os.path.join(ROOT_DIR, "runtime")
 TEMP_DIR = os.path.join(RUNTIME_DIR, "tmp")
 
-# Sama dengan $SharedDir di setup/setup.ps1.
+# The same as $SharedDir in setup/setup.ps1.
 SHARED_DIR = os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"), "SeraTex")
 
-# Ditulis setup setelah TeX Live selesai terpasang dan lolos uji.
-# Tanpa penanda ini, instalasi yang terputus di tengah jalan tidak dipakai.
+# Written by setup once TeX Live is installed and has passed its test.
+# Without this marker, an interrupted installation is not used.
 TEXLIVE_MARKER_NAME = "seratex-ready.txt"
 
 # The name written by setup up to version 1.1.0.
@@ -65,7 +66,7 @@ def _has_ready_marker(texlive_dir):
 
 
 def _texlive_dir():
-    """Folder TeX Live portabel: di dalam folder SeraTex, atau folder bersama."""
+    """The portable TeX Live folder: inside the SeraTex folder, or the shared one."""
     if not IS_WINDOWS:
         return os.path.join(RUNTIME_DIR, "texlive-mac")
 
@@ -83,14 +84,14 @@ TEXLIVE_DIR = _texlive_dir()
 
 
 def _texlive_bin_dir():
-    """Folder program TeX Live untuk sistem operasi yang sedang dipakai."""
+    """The TeX Live program folder for this operating system."""
     bin_root = os.path.join(TEXLIVE_DIR, "bin")
 
     if IS_WINDOWS:
         return os.path.join(bin_root, "windows")
 
-    # Di macOS namanya universal-darwin (atau x86_64-darwinlegacy untuk Mac
-    # lama); dicari agar tidak bergantung pada satu nama.
+    # On macOS the name is universal-darwin (or x86_64-darwinlegacy on older
+    # Macs), so it is looked up instead of relying on one name.
     if os.path.isdir(bin_root):
         for name in sorted(os.listdir(bin_root)):
             if "darwin" in name:
@@ -105,8 +106,8 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 PORT_ATTEMPTS = 20
 
-# Server kedua yang hanya terbuka selama ada proyek yang dibagikan lewat
-# jaringan lokal (lihat sharing.py).
+# The second server, open only while a project is shared over the local
+# network (see sharing.py).
 SHARE_HOST = "0.0.0.0"
 SHARE_PORT = 8790
 DISCOVERY_PORT = 8790
@@ -114,23 +115,23 @@ DISCOVERY_PORT = 8790
 COMPILE_TIMEOUT_SECONDS = 240
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 
-# Hasil deteksi mesin LaTeX disimpan agar tidak dihitung ulang tiap request.
+# The detected LaTeX engine is kept, so it is not looked up on every request.
 _engine_info = None
 
 
 def prepare_environment():
-    """Menyiapkan folder kerja dan variabel lingkungan untuk proses anak."""
+    """Prepares the working folders and the environment of child processes."""
     os.makedirs(PROJECTS_DIR, exist_ok=True)
     os.makedirs(TEMP_DIR, exist_ok=True)
 
-    # TeX Live portabel didahulukan agar tidak tertukar dengan MiKTeX
-    # atau TeX Live lain yang mungkin sudah terpasang di laptop.
+    # The portable TeX Live comes first, so that MiKTeX or another TeX Live
+    # on this computer is not used by accident.
     if _has_ready_marker(TEXLIVE_DIR):
         current_path = os.environ.get("PATH", "")
         os.environ["PATH"] = TEXLIVE_BIN_DIR + os.pathsep + current_path
 
-    # Berkas sementara LaTeX dan Python disimpan di runtime/tmp, bukan di
-    # C:\Users\...\AppData\Local\Temp (Windows) atau /var/folders (macOS).
+    # Temporary files of LaTeX and Python go in runtime/tmp, not in
+    # C:\Users\...\AppData\Local\Temp (Windows) or /var/folders (macOS).
     os.environ["TEMP"] = TEMP_DIR
     os.environ["TMP"] = TEMP_DIR
 
@@ -139,7 +140,7 @@ def prepare_environment():
 
 
 def find_program(name):
-    """Mencari program di PATH yang sudah disiapkan. Mengembalikan None bila tidak ada."""
+    """Finds a program in the prepared PATH. Returns None if it is not there."""
     return shutil.which(name)
 
 
@@ -165,9 +166,9 @@ def _first_output_line(command):
 
 def detect_engine(refresh=False):
     """
-    Mendeteksi distribusi LaTeX yang akan dipakai.
+    Detects the LaTeX distribution that will be used.
 
-    Mengembalikan dict berisi: available, source, version, latexmk, synctex.
+    Returns a dict with: available, source, version, latexmk, synctex.
     """
     global _engine_info
 

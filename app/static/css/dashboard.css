@@ -1,4 +1,4 @@
-/* Halaman daftar proyek */
+/* Projects page */
 
 .dashboard-page {
     font-size: 14px;
@@ -59,7 +59,7 @@
     font-size: 12px;
 }
 
-/* Titik status mesin LaTeX; selalu disertai teks status di sebelahnya. */
+/* Status dot of the LaTeX engine; always next to a status text. */
 .engine-chip::before {
     content: "";
     /* unslop-anything-ignore status-dot */
@@ -155,7 +155,7 @@
     font-size: 13px;
 }
 
-/* Daftar proyek */
+/* Project list */
 
 .project-list {
     border: 1px solid var(--border);
@@ -198,7 +198,7 @@
     white-space: nowrap;
 }
 
-/* Bidang klik tautan diperluas ke seluruh baris. */
+/* The link can be clicked on the whole row. */
 .project-link::after {
     content: "";
     position: absolute;
@@ -216,7 +216,7 @@
     font-size: 13px;
 }
 
-/* Tombol tindakan berada di atas bidang klik tautan baris. */
+/* Action buttons sit above the clickable area of the row. */
 .project-actions {
     position: relative;
     z-index: 1;
@@ -245,7 +245,7 @@
     height: 44px;
 }
 
-/* Pilihan templat di dialog proyek baru */
+/* Template choices in the new project dialog */
 
 .template-grid {
     display: grid;
@@ -310,7 +310,7 @@
     }
 }
 
-/* Bergabung ke proyek bersama */
+/* Joining a shared project */
 
 .nearby-list {
     display: flex;

@@ -1,7 +1,7 @@
-// Penyisipan cuplikan dengan tempat isian yang bisa dilompati dengan Tab.
+// Inserts snippets with fields that Tab can jump between.
 //
-// Format: ${1:teks awal}, ${2}, ... dan ${0} untuk posisi akhir kursor.
-// Karakter \t diganti satu tingkat indentasi editor.
+// Format: ${1:starting text}, ${2}, ... and ${0} for where the cursor ends up.
+// The character \t becomes one level of the editor's indentation.
 
 function parseSnippet(template, indentUnit, baseIndent) {
     let output = "";
@@ -18,8 +18,8 @@ function parseSnippet(template, indentUnit, baseIndent) {
             const number = parseInt(colon === -1 ? inner : inner.slice(0, colon), 10);
             const placeholder = colon === -1 ? "" : inner.slice(colon + 1);
 
-            // Isian bisa memuat isian lain, misal ${1:\frac{${2:a}}{b}};
-            // demi kesederhanaan, isian bersarang diperlakukan sebagai teks.
+            // A field can contain another field, such as ${1:\frac{${2:a}}{b}};
+            // to keep things simple, nested fields are treated as text.
             const plainPlaceholder = placeholder.replace(/\$\{\d+:?([^}]*)\}/g, "$1");
             const start = output.length;
             output += plainPlaceholder;
@@ -91,7 +91,7 @@ function selectField(cm, session, position) {
     session.current = position;
     cm.setSelection(range.from, range.to);
 
-    // Isian terakhir (atau ${0}) mengakhiri sesi cuplikan.
+    // The last field (or ${0}) ends the snippet session.
     if (position === session.markers.length - 1 && session.endsWithZero) {
         clearSnippet(cm);
     }
@@ -100,7 +100,7 @@ function selectField(cm, session, position) {
 }
 
 /**
- * Menyisipkan cuplikan di antara posisi from dan to (bawaan: seleksi aktif).
+ * Inserts a snippet between the positions from and to (default: the selection).
  */
 export function insertSnippet(cm, template, from = null, to = null) {
     clearSnippet(cm);
@@ -123,7 +123,7 @@ export function insertSnippet(cm, template, from = null, to = null) {
         return;
     }
 
-    // Urutkan: 1, 2, 3, ... lalu 0 di akhir. Nomor yang sama hanya dipakai sekali.
+    // Order: 1, 2, 3, ... and then 0 last. A repeated number is used only once.
     const seen = new Set();
     const ordered = fields
         .filter((field) => {
@@ -169,7 +169,7 @@ export function insertSnippet(cm, template, from = null, to = null) {
     selectField(cm, session, 0);
 }
 
-/** Lompat ke isian berikutnya. Mengembalikan false bila tidak ada sesi cuplikan. */
+/** Goes to the next field. Returns false if there is no snippet session. */
 export function nextSnippetField(cm, direction = 1) {
     const session = cm.state.seratexSnippet;
 
@@ -198,7 +198,7 @@ export function nextSnippetField(cm, direction = 1) {
     return true;
 }
 
-/** Akhiri sesi cuplikan bila kursor keluar dari semua isian. */
+/** Ends the snippet session when the cursor leaves every field. */
 export function watchSnippetCursor(cm) {
     cm.on("cursorActivity", () => {
         const session = cm.state.seratexSnippet;

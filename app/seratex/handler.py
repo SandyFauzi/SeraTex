@@ -1,14 +1,14 @@
 """
-Server HTTP lokal dan daftar rute API.
+The local HTTP server and its list of API routes.
 
-Keamanan dasar:
-  - Server ini hanya mendengarkan di 127.0.0.1 (tidak bisa diakses dari
-    jaringan). Proyek yang dibagikan dilayani server terpisah; lihat
-    sharing.py dan guest.py.
-  - Header Host diperiksa untuk mencegah serangan DNS rebinding.
-  - Request yang mengubah data wajib membawa header X-SeraTex. Situs lain
-    tidak bisa menambahkan header itu tanpa izin CORS, jadi tidak bisa
-    menyuruh browser mengubah proyek diam-diam.
+Basic security:
+  - This server only listens on 127.0.0.1 (it cannot be reached from the
+    network). Shared projects are served by a separate server; see
+    sharing.py and guest.py.
+  - The Host header is checked to prevent DNS rebinding attacks.
+  - Requests that change data must carry the X-SeraTex header. Other
+    websites cannot add it without CORS permission, so they cannot make the
+    browser change projects behind the user's back.
 """
 
 import json
@@ -49,7 +49,7 @@ CONTENT_TYPES = {
     ".woff2": "font/woff2",
 }
 
-# Tanda kecil yang dikirim berkala agar koneksi kabar yang putus ketahuan.
+# A small sign sent at intervals, to notice when a news connection is lost.
 HEARTBEAT_SECONDS = 5
 
 PROJECT_ROUTE = r"/api/projects/(?P<project_id>[a-z0-9][a-z0-9-]*)"
@@ -69,11 +69,11 @@ class SeraTexHandler(BaseHTTPRequestHandler):
     server_version = "SeraTex/" + VERSION
     protocol_version = "HTTP/1.1"
 
-    # Pemilik laptop memakai kelas ini; tamu memakai GuestHandler.
+    # The owner of this computer uses this class; guests use GuestHandler.
     is_host = True
 
     # -----------------------------------------------------------------------
-    # Pintu masuk tiap metode HTTP
+    # Entry points for each HTTP method
     # -----------------------------------------------------------------------
 
     def do_GET(self):
@@ -97,9 +97,9 @@ class SeraTexHandler(BaseHTTPRequestHandler):
             self._discard_unread_body()
 
     def _discard_unread_body(self):
-        """Membuang isi request yang tidak dibaca handler (misal "{}" pada
-        POST /compile). Tanpa ini, sisa data tersebut terbaca sebagai awal
-        request berikutnya pada koneksi keep-alive."""
+        """Discards a request body that the handler did not read (such as "{}" in
+        POST /compile). Otherwise the leftover data would be read as the start of
+        the next request on a keep-alive connection."""
         if self.body_consumed or self.close_connection:
             return
 
@@ -147,8 +147,8 @@ class SeraTexHandler(BaseHTTPRequestHandler):
             raise ApiError(404, "Address not found.")
 
         except ApiError as error:
-            # Isi request mungkin belum dibaca, jadi koneksi ditutup agar
-            # sisa datanya tidak terbaca sebagai request berikutnya.
+            # The request body may not have been read, so the connection is
+            # closed to keep the rest from being read as the next request.
             self.close_connection = True
             self._send_json({"error": error.message}, error.status)
 
@@ -160,14 +160,14 @@ class SeraTexHandler(BaseHTTPRequestHandler):
             self._send_json({"error": f"Internal server error: {error}"}, 500)
 
     # -----------------------------------------------------------------------
-    # Keamanan
+    # Security
     # -----------------------------------------------------------------------
 
     def _routes(self):
         return ROUTES
 
     def _authorize(self, handler_name, project_id=None):
-        """Pemilik laptop boleh memakai semua rute; GuestHandler membatasinya."""
+        """The owner of this computer may use every route; GuestHandler limits this."""
 
     def _check_host(self):
         port = self.server.server_address[1]
@@ -182,12 +182,12 @@ class SeraTexHandler(BaseHTTPRequestHandler):
             raise ApiError(403, "Request rejected (missing X-SeraTex header).")
 
     # -----------------------------------------------------------------------
-    # Alat bantu request dan respons
+    # Helpers for requests and responses
     # -----------------------------------------------------------------------
 
     def log_message(self, format_string, *arguments):
-        # Request berkas statis dan ketikan bersama tidak dicetak agar
-        # konsol tetap bersih.
+        # Requests for static files and shared typing are not printed, to keep
+        # the console readable.
         if "/static/" in self.path or "/live/" in self.path:
             return
 
@@ -251,8 +251,8 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _send_json(self, payload, status=200, extra_headers=()):
-        # Huruf di luar ASCII ditulis sebagai \uXXXX. Suntingan bersama bisa
-        # memuat separuh emoji, yang tidak bisa ditulis sebagai UTF-8.
+        # Letters outside ASCII are written as \uXXXX. Shared edits can contain
+        # half an emoji, which cannot be written as UTF-8.
         data = json.dumps(payload).encode("ascii")
         self._send_bytes(data, "application/json; charset=utf-8", status, extra_headers=extra_headers)
 
@@ -275,7 +275,7 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._serve_file(absolute_path)
 
     # -----------------------------------------------------------------------
-    # Halaman
+    # Pages
     # -----------------------------------------------------------------------
 
     def page_dashboard(self):
@@ -289,7 +289,7 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._serve_file(os.path.join(config.STATIC_DIR, "img", "logo.svg"))
 
     # -----------------------------------------------------------------------
-    # API umum
+    # General API
     # -----------------------------------------------------------------------
 
     def api_info(self):
@@ -308,11 +308,11 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._send_json({"ok": True})
         print("\nSeraTex was shut down from the browser.")
 
-        # shutdown() harus dipanggil dari thread lain agar tidak menunggu dirinya sendiri.
+        # shutdown() must be called from another thread, or it waits for itself.
         threading.Thread(target=self.server.shutdown, daemon=True).start()
 
     # -----------------------------------------------------------------------
-    # API proyek
+    # Projects API
     # -----------------------------------------------------------------------
 
     def api_list_projects(self):
@@ -386,7 +386,7 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._send_bytes(data, "application/zip", download_name=f"{settings['name']}.zip")
 
     # -----------------------------------------------------------------------
-    # API berkas
+    # Files API
     # -----------------------------------------------------------------------
 
     def api_tree(self, project_id):
@@ -408,8 +408,8 @@ class SeraTexHandler(BaseHTTPRequestHandler):
     def api_write_file(self, project_id):
         project_dir = projects.get_project_dir(project_id)
 
-        # Tab lama yang dibuka sebelum proyek dibagikan mengirim seluruh isi
-        # berkas, yang akan menimpa suntingan peserta lain.
+        # An old tab, opened before the project was shared, sends the whole
+        # file, which would overwrite what the others have written.
         if sharing.get(project_id):
             raise ApiError(409, "This project is now shared. Reload this page to keep editing.")
 
@@ -425,8 +425,8 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         content_type = content_type_for(relative_path)
         headers = []
 
-        # Halaman HTML atau SVG di dalam proyek tidak boleh menjalankan skrip
-        # dengan hak SeraTex. Penampil PDF browser tidak jalan dengan aturan ini.
+        # HTML or SVG files in a project must not run scripts with the rights of
+        # SeraTex. The browser's PDF viewer does not work under this rule.
         if content_type != "application/pdf":
             headers.append(("Content-Security-Policy", "sandbox"))
 
@@ -481,7 +481,7 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._send_json(projects.collect_references(project_dir))
 
     # -----------------------------------------------------------------------
-    # API kompilasi dan SyncTeX
+    # Compile and SyncTeX API
     # -----------------------------------------------------------------------
 
     def api_compile(self, project_id):
@@ -528,14 +528,14 @@ class SeraTexHandler(BaseHTTPRequestHandler):
 
 
     # -----------------------------------------------------------------------
-    # API berbagi (hanya untuk pemilik laptop)
+    # Sharing API (only for the owner of this computer)
     # -----------------------------------------------------------------------
 
     def api_share_status(self, project_id):
         self._send_json(sharing.describe(project_id))
 
     def api_share_start(self, project_id):
-        # guest.py mewarisi kelas dari berkas ini, jadi diimpor di sini.
+        # guest.py inherits from a class in this file, so it is imported here.
         from .guest import GuestHandler
 
         def create_listener(address):
@@ -555,11 +555,11 @@ class SeraTexHandler(BaseHTTPRequestHandler):
         self._send_json({"nearby": sharing.find_nearby()})
 
     # -----------------------------------------------------------------------
-    # API penyuntingan bersama
+    # API for editing together
     # -----------------------------------------------------------------------
 
     def _identity(self, project_id):
-        """Penanda pemilik koneksi, agar peserta tidak bisa menyamar jadi yang lain."""
+        """Identifies the owner of a connection, so no one can pose as someone else."""
         return "host"
 
     def _participant_name(self, project_id):
@@ -668,10 +668,10 @@ HOST_ROUTES = [
     route("GET", r"/api/nearby", "api_nearby"),
 ]
 
-# Rute yang juga dipakai tamu, setelah tanda masuknya diperiksa.
+# Routes that guests can use too, after their access token is checked.
 PROJECT_ROUTES = [
     route("GET", r"/favicon\.ico", "page_favicon"),
-    route("GET", r"/(?:project|proyek)/(?P<project_id>[a-z0-9][a-z0-9-]*)", "page_editor"),
+    route("GET", r"/project/(?P<project_id>[a-z0-9][a-z0-9-]*)", "page_editor"),
     route("GET", r"/api/info", "api_info"),
 
     route("GET", PROJECT_ROUTE, "api_project"),
@@ -711,8 +711,8 @@ class SeraTexServer(ThreadingHTTPServer):
     allow_reuse_address = False
 
     def handle_error(self, request, client_address):
-        # Browser sering memutus koneksi lebih dulu (pindah halaman, PDF
-        # dimuat ulang). Itu wajar, jadi tidak perlu mencetak jejak galat.
+        # Browsers often close a connection early (leaving the page, reloading
+        # the PDF). That is normal, so no traceback is printed.
         error = sys.exc_info()[1]
 
         if isinstance(error, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
@@ -722,7 +722,7 @@ class SeraTexServer(ThreadingHTTPServer):
 
 
 def create_server(preferred_port):
-    """Membuat server di port pilihan, atau port berikutnya bila sedang dipakai."""
+    """Opens the server on the chosen port, or on the next one that is free."""
     last_error = None
 
     for port in range(preferred_port, preferred_port + config.PORT_ATTEMPTS):

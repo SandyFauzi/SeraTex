@@ -1,16 +1,16 @@
 """
-Sesi penyuntingan bersama untuk satu proyek yang sedang dibagikan.
+A session in which several people edit one shared project.
 
-Server memegang teks yang sah. Setiap berkas punya nomor versi yang naik
-satu pada tiap suntingan. Browser mengirim suntingan beserta versi yang
-dilihatnya; server menyesuaikannya dengan suntingan yang lebih dulu masuk
-(lihat operations.py), lalu meneruskannya ke semua peserta.
+The server holds the text that counts. Every file has a version number that
+goes up by one with each edit. A browser sends an edit with the version it
+saw; the server adjusts it to the edits that came in earlier (see
+operations.py), then passes it on to everyone.
 
-Kabar ke browser dikirim lewat Server-Sent Events: satu koneksi HTTP yang
-dibiarkan terbuka. Setiap peserta punya antrean kabar sendiri.
+News reaches the browser through Server-Sent Events: one HTTP connection
+that stays open. Every person has their own queue of news.
 
-Teks ditulis ke berkas proyek paling lambat SAVE_DELAY detik setelah
-suntingan terakhir, dan selalu ditulis dulu sebelum dikompilasi.
+Text is written to the project files at most SAVE_DELAY seconds after the
+last edit, and always before compiling.
 """
 
 import queue
@@ -25,8 +25,8 @@ from .errors import ApiError
 
 SAVE_DELAY = 0.5
 
-# Waktu bagi peserta yang terputus untuk menyambung lagi sebelum
-# dianggap keluar.
+# How long someone who lost the connection has to come back before they
+# count as gone.
 RECONNECT_SECONDS = 10
 
 COLOR_COUNT = 8
@@ -78,8 +78,8 @@ class LiveProject:
         self._participants = {}
         self._people_version = 0
 
-        # revision naik pada setiap perubahan proyek, agar permintaan
-        # kompilasi yang datang bersamaan cukup dilayani satu kali.
+        # revision goes up with every change in the project, so compile requests
+        # that arrive together are answered with a single compile.
         self._revision = 0
         self._compile_lock = threading.Lock()
         self._compiled_revision = -1
@@ -89,11 +89,11 @@ class LiveProject:
         threading.Thread(target=self._save_loop, daemon=True).start()
 
     # -----------------------------------------------------------------------
-    # Peserta dan kabar
+    # People and news
     # -----------------------------------------------------------------------
 
     def connect(self, client_id, identity, name, is_host):
-        """Mendaftarkan peserta dan mengembalikan antrean kabarnya."""
+        """Adds a person and returns their queue of news."""
         with self._lock:
             self._require_open()
             participant = self._participants.get(client_id)
@@ -104,7 +104,7 @@ class LiveProject:
             elif participant.identity != identity:
                 raise ApiError(403, "This connection belongs to someone else.")
 
-            # Koneksi lama (bila masih ada) diminta berhenti.
+            # Ask the old connection, if there still is one, to stop.
             if participant.events is not None:
                 participant.events.put(None)
 
@@ -115,12 +115,12 @@ class LiveProject:
             return events
 
     def _free_color(self):
-        """Warna yang paling sedikit dipakai peserta saat ini."""
+        """The colour that the fewest people use right now."""
         used = [participant.color for participant in self._participants.values()]
         return min(range(COLOR_COUNT), key=used.count)
 
     def disconnect(self, client_id, events):
-        """Dipanggil saat koneksi kabar putus; peserta masih boleh kembali."""
+        """Called when a news connection is lost; the person may still come back."""
         with self._lock:
             participant = self._participants.get(client_id)
 
@@ -180,7 +180,7 @@ class LiveProject:
         self.broadcast({"type": "people", "people": self._describe_people()})
 
     def close(self):
-        """Mengakhiri sesi: simpan semua teks, lalu kabari semua peserta."""
+        """Ends the session: saves all text, then tells everyone."""
         with self._lock:
             self.flush()
             self.broadcast({"type": "ended"})
@@ -195,7 +195,7 @@ class LiveProject:
         self._save_needed.set()
 
     # -----------------------------------------------------------------------
-    # Dokumen
+    # Documents
     # -----------------------------------------------------------------------
 
     def read_document(self, relative_path):
@@ -216,7 +216,7 @@ class LiveProject:
             return self._find_document(document_id).path
 
     def changes_since(self, document_id, version):
-        """Suntingan yang terlewat oleh browser, misal setelah terputus."""
+        """The edits a browser missed, for example after losing the connection."""
         with self._lock:
             document = self._find_document(document_id)
 
@@ -236,8 +236,8 @@ class LiveProject:
             if not isinstance(sequence, int) or not isinstance(version, int):
                 raise ApiError(400, "Invalid edit.")
 
-            # Browser mengirim ulang suntingan bila jawabannya tidak sampai.
-            # Nomor urut mencegah suntingan yang sama diterapkan dua kali.
+            # A browser sends an edit again if it got no answer. The sequence
+            # number keeps the same edit from being applied twice.
             if sequence <= document.sequences.get(client_id, 0):
                 return
 
@@ -283,7 +283,7 @@ class LiveProject:
             )
 
     def replace_text(self, relative_path, content):
-        """Mengganti isi satu berkas, misal dari unggahan, sebagai satu suntingan."""
+        """Replaces the contents of a file, for example after an upload, as one edit."""
         with self._lock:
             self._require_open()
             document = self._open_document(relative_path)
@@ -348,7 +348,7 @@ class LiveProject:
         return document
 
     # -----------------------------------------------------------------------
-    # Menyimpan ke berkas
+    # Saving to files
     # -----------------------------------------------------------------------
 
     def _save_loop(self):
@@ -360,8 +360,8 @@ class LiveProject:
             try:
                 self.flush()
             except (OSError, ApiError) as error:
-                # Misal disk penuh. Teksnya masih ada di memori dan dicoba
-                # lagi pada putaran berikutnya.
+                # The disk may be full, for example. The text is still in memory
+                # and is tried again in the next round.
                 print(f"  Could not save a shared file, trying again: {error}")
                 self._save_needed.set()
 
@@ -379,7 +379,7 @@ class LiveProject:
                 document.is_saved = True
 
     # -----------------------------------------------------------------------
-    # Berkas dan pengaturan
+    # Files and settings
     # -----------------------------------------------------------------------
 
     def files_changed(self, exclude=None):
@@ -423,15 +423,15 @@ class LiveProject:
             self.files_changed(exclude)
 
     # -----------------------------------------------------------------------
-    # Kompilasi
+    # Compiling
     # -----------------------------------------------------------------------
 
     def compile(self, client_id, is_manual):
         """
-        Mengompilasi proyek dan membagikan hasilnya.
+        Compiles the project and shares the result.
 
-        Bila beberapa peserta berhenti mengetik bersamaan, permintaan yang
-        menunggu giliran memakai hasil yang sudah memuat perubahan mereka.
+        If several people stop typing at once, the requests waiting in line use
+        the result that already contains their changes.
         """
         with self._lock:
             needed_revision = self._revision
@@ -460,7 +460,7 @@ class LiveProject:
 
 
 def _normalize_text(content):
-    # CodeMirror selalu memakai \n sebagai pemisah baris.
+    # CodeMirror always uses \n to separate lines.
     unified = content.replace("\r\n", "\n").replace("\r", "\n")
     return operations.to_units(unified)
 

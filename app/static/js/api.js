@@ -1,9 +1,9 @@
-// Pembungkus fetch untuk berbicara dengan server SeraTex.
-// Header X-SeraTex wajib ada pada request yang mengubah data.
+// A wrapper around fetch to talk to the SeraTex server.
+// Requests that change data must have the X-SeraTex header.
 
 const WRITE_HEADERS = { "X-SeraTex": "1" };
 
-/** Penanda tab ini selama menyunting bersama, atau null bila tidak sedang bersama. */
+/** Identifies this tab while editing together, or null when not sharing. */
 export function setClientId(clientId) {
     if (clientId) {
         WRITE_HEADERS["X-SeraTex-Client"] = clientId;
@@ -33,7 +33,7 @@ async function ensureOk(response) {
             message = data.error;
         }
     } catch {
-        // Respons bukan JSON; pakai pesan bawaan.
+        // The response is not JSON; use the default message.
     }
 
     throw new ApiError(message, response.status);

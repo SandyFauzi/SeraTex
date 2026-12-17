@@ -1,13 +1,13 @@
-// Data bantuan LaTeX untuk pelengkapan otomatis, toolbar, dan palet simbol.
+// LaTeX data for autocomplete, the toolbar, and the symbol palette.
 //
-// Format cuplikan (snippet):
-//   ${1:text}  tempat isian nomor 1 dengan teks awal (Tab untuk pindah)
-//   ${0}       posisi akhir kursor
-//   \t         satu tingkat indentasi
+// Snippet format:
+//   ${1:text}  field number 1 with a starting text (Tab goes to the next)
+//   ${0}       where the cursor ends up
+//   \t         one level of indentation
 
 // ---------------------------------------------------------------------------
-// Perintah teks dan struktur dokumen
-// Kolom: nama, cuplikan, keterangan, paket (opsional)
+// Commands for text and document structure
+// Columns: name, snippet, description, package (optional)
 // ---------------------------------------------------------------------------
 
 const TEXT_COMMAND_ROWS = [
@@ -94,7 +94,7 @@ const TEXT_COMMAND_ROWS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Perintah matematika (dipakai di dalam $...$ atau lingkungan persamaan)
+// Math commands (used inside $...$ or an equation environment)
 // ---------------------------------------------------------------------------
 
 const MATH_COMMAND_ROWS = [
@@ -186,7 +186,7 @@ const MATH_COMMAND_ROWS = [
     ["vb", "\\vb{${1:r}}", "Bold vector", "physics"],
 ];
 
-// Huruf Yunani: dipakai untuk pelengkapan otomatis dan palet simbol.
+// Greek letters, used for autocomplete and the symbol palette.
 const GREEK_ROWS = [
     ["alpha", "α"], ["beta", "β"], ["gamma", "γ"], ["delta", "δ"], ["epsilon", "ϵ"],
     ["varepsilon", "ε"], ["zeta", "ζ"], ["eta", "η"], ["theta", "θ"], ["vartheta", "ϑ"],
@@ -224,7 +224,7 @@ export const COMMANDS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Lingkungan \begin{...} ... \end{...}
+// Environments \begin{...} ... \end{...}
 // ---------------------------------------------------------------------------
 
 const ENVIRONMENT_ROWS = [
@@ -294,7 +294,7 @@ export const MATH_ENVIRONMENTS = new Set([
 ]);
 
 // ---------------------------------------------------------------------------
-// Paket yang sering dipakai
+// Common packages
 // ---------------------------------------------------------------------------
 
 export const PACKAGES = [
@@ -356,8 +356,8 @@ export const DOCUMENT_CLASSES = [
 ].map(([name, description]) => ({ name, description }));
 
 // ---------------------------------------------------------------------------
-// Palet simbol
-// Kolom: glyph yang tampil, perintah LaTeX, keterangan
+// Symbol palette
+// Columns: the glyph shown, the LaTeX command, the description
 // ---------------------------------------------------------------------------
 
 export const SYMBOL_GROUPS = [

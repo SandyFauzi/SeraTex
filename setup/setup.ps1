@@ -1,26 +1,26 @@
 <#
-    Setup SeraTex
+    SeraTex Setup
 
-    Menyiapkan dua komponen yang dibutuhkan SeraTex:
-      1. Python untuk menjalankan server lokal.
-      2. LaTeX (pdfLaTeX, latexmk, dan kawan-kawannya).
+    Prepares the two things SeraTex needs:
+      1. Python, to run the local server.
+      2. LaTeX (pdfLaTeX, latexmk, and the tools that go with them).
 
-    Bila Python atau LaTeX sudah terpasang di laptop, setup memakainya dan
-    hanya melengkapi paket yang kurang. Yang belum ada dipasang sebagai
-    versi portabel ke dalam folder runtime\ di samping aplikasi.
+    If Python or LaTeX is already on this computer, setup uses it and only
+    adds missing packages. Whatever is not there is installed as a
+    portable copy in the runtime\ folder next to the application.
 
-    Pemasang TeX Live tidak mendukung path ber-spasi. Bila folder SeraTex
-    berada di path seperti itu (misal C:\Users\Nama Lengkap\Downloads),
-    TeX Live dipasang ke C:\ProgramData\SeraTex; SeraTex mengenal keduanya.
+    The TeX Live installer does not support paths with spaces. If the
+    SeraTex folder is in such a path (like C:\Users\Full Name\Downloads),
+    TeX Live goes in C:\ProgramData\SeraTex; SeraTex looks in both places.
 
-    Tidak ada yang ditulis ke registry atau PATH sistem, dan tidak perlu
-    izin administrator.
+    Nothing is written to the registry or the system PATH, and
+    administrator rights are not needed.
 
-    Dijalankan lewat SETUP.exe atau SETUP.bat. Parameter:
-      -Portable     selalu pasang versi portabel walau Python/LaTeX sudah
-                    ada, misal untuk menyiapkan folder yang akan dibagikan
-      -Unattended   tidak menahan jendela bila gagal dan tidak membuka SeraTex
-      -Mirror URL   paksa memakai mirror TeX Live tertentu (folder tlnet)
+    Run through SETUP.exe or SETUP.bat. Parameters:
+      -Portable     always install portable copies, even if Python and LaTeX
+                    are already there, for example for a folder to hand out
+      -Unattended   do not hold the window after a failure or open SeraTex
+      -Mirror URL   use one particular TeX Live mirror (its tlnet folder)
 #>
 param(
     [switch]$Unattended,
@@ -34,18 +34,18 @@ $ProgressPreference = "SilentlyContinue"
 
 
 # ---------------------------------------------------------------------------
-# Konfigurasi
+# Configuration
 # ---------------------------------------------------------------------------
 
 $PythonVersion = "3.12.10"
 $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
 
-# Urutan mirror yang dicoba. Mirror Unpad paling cepat dari Indonesia,
-# tetapi HTTPS-nya ditolak Windows 10 sehingga dipakai lewat HTTP.
-# Installer tetap memeriksa checksum SHA-512 setiap paket terhadap basis
-# data paket. Tanda tangan GPG basis data itu sendiri tidak diperiksa di
-# Windows (log menulis "not verified"). Untuk memakai mirror HTTPS saja,
-# jalankan: SETUP.bat -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
+# Mirrors, in the order they are tried. The Unpad mirror is the fastest from
+# Indonesia, but Windows 10 refuses its HTTPS, so it is used over HTTP.
+# The installer still checks the SHA-512 checksum of every package against
+# the package database. The GPG signature of that database is not checked on
+# Windows (the log says "not verified"). To use only an HTTPS mirror, run:
+# SETUP.bat -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
 $TexLiveMirrors = @(
     "http://mirror.unpad.ac.id/ctan/systems/texlive/tlnet",
     "https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet",
@@ -54,8 +54,8 @@ $TexLiveMirrors = @(
     "https://mirrors.mit.edu/CTAN/systems/texlive/tlnet"
 )
 
-# Koleksi TeX Live yang dipasang. Dokumentasi dan kode sumber paket tidak
-# ikut diunduh agar ukurannya jauh lebih kecil.
+# The TeX Live collections to install. Documentation and source code of the
+# packages are left out, which makes the download much smaller.
 $TexLiveCollections = @(
     "collection-basic",
     "collection-latex",
@@ -74,8 +74,8 @@ $TexLiveCollections = @(
     "collection-langother"
 )
 
-# Program yang dipakai SeraTex. Package adalah nama paketnya di TeX Live
-# dan MiKTeX; program tanpa nama paket selalu ikut distribusi LaTeX.
+# Programs SeraTex uses. Package is the name of the package in TeX Live and
+# MiKTeX; a program without a package name always comes with the distribution.
 $RequiredTexPrograms = @(
     @{ Name = "latexmk"; TexLivePackage = "latexmk"; MiktexPackage = "latexmk" },
     @{ Name = "synctex"; TexLivePackage = "synctex"; MiktexPackage = "" },
@@ -84,7 +84,7 @@ $RequiredTexPrograms = @(
     @{ Name = "lualatex"; TexLivePackage = "collection-luatex"; MiktexPackage = "" }
 )
 
-# Berkas yang dipakai templat dan toolbar SeraTex, beserta nama paketnya.
+# Files used by the SeraTex templates and toolbar, with their package names.
 $RequiredTexFiles = @(
     @{ Name = "amsmath.sty"; Package = "amsmath" },
     @{ Name = "amssymb.sty"; Package = "amsfonts" },
@@ -101,8 +101,8 @@ $RequiredTexFiles = @(
 
 $MinimumFreeGB = 4
 
-# Batas panjang path folder SeraTex untuk TeX Live portabel. Berkas TeX
-# Live bersarang dalam, sedangkan Windows membatasi path 260 karakter.
+# The longest SeraTex folder path that works for a portable TeX Live. Its
+# files are deeply nested, and Windows limits paths to 260 characters.
 $MaximumBasePathLength = 80
 $LatexTestTimeoutSeconds = 180
 
@@ -111,21 +111,21 @@ $RuntimeDir = Join-Path $RootDir "runtime"
 $PythonDir = Join-Path $RuntimeDir "python"
 $TempDir = Join-Path $RuntimeDir "tmp"
 
-# Tempat TeX Live bila folder SeraTex tidak cocok. Sama dengan
-# SHARED_DIR di app\seratex\config.py.
+# Where TeX Live goes if the SeraTex folder does not suit it. The same as
+# SHARED_DIR in app\seratex\config.py.
 $SharedDir = Join-Path $env:ProgramData "SeraTex"
 $TexLiveMarkerName = "seratex-ready.txt"
 
 # The name written by setup up to version 1.1.0.
 $OldTexLiveMarkerName = "seratex-siap.txt"
 
-# Diisi Set-TexLiveLocation.
+# Filled in by Set-TexLiveLocation.
 $script:TexLiveDir = ""
 $script:TexLiveBin = ""
 $script:TexLiveReadyMarker = ""
 $LogFile = Join-Path $RuntimeDir "setup.log"
 
-# Lokasi Python laptop yang dipilih setup; dibaca SeraTex.exe dan START.bat.
+# The Python on this computer that setup chose; read by SeraTex.exe and START.bat.
 $PythonPathFile = Join-Path $RuntimeDir "python-path.txt"
 
 $script:UsesSystemPython = $false
@@ -133,7 +133,7 @@ $script:UsesSystemLatex = $false
 
 
 # ---------------------------------------------------------------------------
-# Tampilan pesan
+# Messages
 # ---------------------------------------------------------------------------
 
 function Write-Step([string]$Text) {
@@ -163,7 +163,7 @@ function Stop-Setup([string]$Text) {
     Write-Host "The full log is in: $LogFile"
     Add-Content -LiteralPath $LogFile -Value "[FAILED] $Text"
 
-    # Jendela ditahan agar pesan galat sempat dibaca.
+    # Hold the window so there is time to read the error.
     if (-not $Unattended) {
         Read-Host "Press Enter to close this window" | Out-Null
     }
@@ -172,8 +172,8 @@ function Stop-Setup([string]$Text) {
 }
 
 function Write-CommandOutput {
-    # Pengganti Tee-Object: di PowerShell 5.1, Tee-Object menulis UTF-16
-    # sehingga isi setup.log bercampur pengodean.
+    # Used instead of Tee-Object, which writes UTF-16 in PowerShell 5.1 and
+    # would mix encodings in setup.log.
     process {
         Write-Host $_
         Add-Content -LiteralPath $LogFile -Value $_
@@ -182,7 +182,7 @@ function Write-CommandOutput {
 
 
 # ---------------------------------------------------------------------------
-# Pemeriksaan awal
+# First checks
 # ---------------------------------------------------------------------------
 
 function Test-InstallLocation {
@@ -197,8 +197,8 @@ function Test-InstallLocation {
 }
 
 function Test-TexLivePath([string]$Path) {
-    # Pemasang TeX Live hanya andal di path sederhana. Folder OneDrive
-    # dihindari karena ribuan berkas TeX Live akan ikut diunggah.
+    # The TeX Live installer is only reliable in simple paths. OneDrive is
+    # avoided because it would upload thousands of TeX Live files.
     if ($Path -notmatch '^[A-Za-z]:[\\A-Za-z0-9._-]*$') {
         return $false
     }
@@ -223,8 +223,8 @@ function Set-TexLiveLocation([string]$BaseDir) {
 }
 
 function Find-PortableTexLive {
-    # Mencari TeX Live portabel yang sudah selesai dipasang. Yang berada di
-    # folder bersama tidak berguna untuk folder yang akan dibagikan.
+    # Looks for a portable TeX Live that is fully installed. One in the shared
+    # folder is of no use for a SeraTex folder that will be handed out.
     $bases = @($RuntimeDir)
 
     if (-not $Portable) {
@@ -245,7 +245,7 @@ function Find-PortableTexLive {
 }
 
 function Select-TexLiveBase {
-    # Memilih tempat pemasangan pertama yang path-nya cocok dan ruangnya cukup.
+    # Picks the first location with a suitable path and enough free space.
     $bases = @()
 
     if (Test-TexLivePath $RootDir) {
@@ -275,7 +275,7 @@ function Select-TexLiveBase {
 
 
 # ---------------------------------------------------------------------------
-# Python dan LaTeX yang sudah ada di laptop
+# Python and LaTeX already on this computer
 # ---------------------------------------------------------------------------
 
 function Find-Program([string]$Name) {
@@ -290,9 +290,9 @@ function Find-Program([string]$Name) {
 }
 
 function Test-PythonProgram([string]$Program, [string[]]$Arguments) {
-    # Python benar-benar dijalankan, bukan hanya dicari: Windows menaruh
-    # python.exe palsu yang cuma membuka Microsoft Store. Hasilnya path
-    # Python yang sebenarnya, atau $null bila tidak dapat dipakai.
+    # Python is really started, not just looked up: Windows has a fake
+    # python.exe that only opens the Microsoft Store. Returns the path of the
+    # real Python, or $null if it cannot be used.
     $ErrorActionPreference = "Continue"
 
     $code = "import sys, http.server, json, zipfile, subprocess; " +
@@ -329,8 +329,8 @@ function Find-SystemPython {
         }
     }
 
-    # Installer python.org tidak menambahkan Python ke PATH secara bawaan,
-    # tetapi selalu menyediakan peluncur py.exe.
+    # The python.org installer does not add Python to PATH by default, but it
+    # always provides the launcher py.exe.
     $launcher = Find-Program "py.exe"
 
     if ($null -ne $launcher) {
@@ -341,9 +341,9 @@ function Find-SystemPython {
 }
 
 function Test-LatexCompile([string]$Latexmk) {
-    # Uji kompilasi sungguhan: latexmk milik MiKTeX, misalnya, ada tetapi
-    # tidak berjalan bila Perl belum terpasang. Diberi batas waktu karena
-    # MiKTeX bisa menunggu jawaban pengguna saat ada paket yang kurang.
+    # A real compile: the latexmk of MiKTeX, for example, can be there but not
+    # run because Perl is missing. There is a time limit because MiKTeX may
+    # wait for an answer from the user when a package is missing.
     $testDir = Join-Path $TempDir "system-latex"
     New-Item -ItemType Directory -Force -Path $testDir | Out-Null
 
@@ -357,8 +357,8 @@ function Test-LatexCompile([string]$Latexmk) {
     )
     Set-Content -LiteralPath (Join-Path $testDir "test.tex") -Value $document -Encoding ASCII
 
-    # Dijalankan lewat .NET, bukan Start-Process: Start-Process di PowerShell
-    # 5.1 gagal bila nama foldernya mengandung tanda [ ].
+    # Started through .NET, because Start-Process in PowerShell 5.1 fails if
+    # the folder name contains [ or ].
     $options = "-pdf -interaction=nonstopmode -halt-on-error test.tex"
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = "cmd.exe"
@@ -382,8 +382,8 @@ function Test-LatexCompile([string]$Latexmk) {
 }
 
 function Install-SystemTexPackage([string]$Package, [bool]$IsMiktex) {
-    # Melengkapi LaTeX yang sudah ada lewat pengelola paketnya sendiri.
-    # Hasilnya diperiksa pemanggil, jadi kegagalan di sini tidak menghentikan setup.
+    # Adds to the existing LaTeX through its own package manager. The caller
+    # checks the result, so a failure here does not stop setup.
     $ErrorActionPreference = "Continue"
     Write-Info "Installing missing package: $Package"
 
@@ -418,8 +418,8 @@ function Test-TexFile([string]$Name) {
 }
 
 function Complete-SystemLatex([bool]$IsMiktex) {
-    # Memasang hanya program dan paket yang kurang. Mengembalikan nama yang
-    # tetap tidak ada, atau daftar kosong bila semuanya lengkap.
+    # Installs only the programs and packages that are missing. Returns the
+    # names that still are, or an empty list if everything is there.
     $missing = @()
 
     foreach ($program in $RequiredTexPrograms) {
@@ -438,7 +438,7 @@ function Complete-SystemLatex([bool]$IsMiktex) {
         }
     }
 
-    # Tanpa program yang lengkap, paketnya tidak perlu diteruskan.
+    # Without all the programs, there is no point in adding packages.
     if ($missing.Count -gt 0) {
         return $missing
     }
@@ -459,7 +459,7 @@ function Complete-SystemLatex([bool]$IsMiktex) {
 }
 
 function Find-SystemLatex {
-    # Mengembalikan nama distribusi LaTeX yang siap dipakai, atau $null.
+    # Returns the name of a LaTeX distribution that is ready to use, or $null.
     $pdflatex = Find-Program "pdflatex"
 
     if ($null -eq $pdflatex) {
@@ -495,14 +495,14 @@ function Find-SystemLatex {
 
 
 # ---------------------------------------------------------------------------
-# Unduhan
+# Downloads
 # ---------------------------------------------------------------------------
 
 function Invoke-Download([string]$Url, [string]$Destination) {
     Write-Info "Downloading $Url"
 
-    # Bilah kemajuan curl ditulis ke stderr. Di PowerShell 5.1, stderr
-    # program luar bisa dianggap galat bila preferensinya "Stop".
+    # curl writes its progress bar to stderr. PowerShell 5.1 can treat the
+    # stderr of another program as an error if the preference is "Stop".
     $ErrorActionPreference = "Continue"
 
     $curl = Join-Path $env:SystemRoot "System32\curl.exe"
@@ -517,7 +517,7 @@ function Invoke-Download([string]$Url, [string]$Destination) {
         Write-Warn "curl could not download it (exit code $LASTEXITCODE). Trying another way."
     }
 
-    # WebClient memakai pengaturan proxy Windows, berbeda dengan curl.
+    # Unlike curl, WebClient uses the proxy settings of Windows.
     $client = New-Object System.Net.WebClient
     $client.DownloadFile($Url, $Destination)
 }
@@ -611,7 +611,7 @@ function Install-Python {
 
 
 # ---------------------------------------------------------------------------
-# TeX Live portabel
+# Portable TeX Live
 # ---------------------------------------------------------------------------
 
 function ConvertTo-ForwardSlash([string]$Path) {
@@ -659,8 +659,8 @@ function New-TexLiveProfile([string]$ProfilePath) {
 }
 
 function Install-TexLiveFrom([string]$Repository) {
-    # Satu kali percobaan dari satu mirror. Mengembalikan versi pdfTeX yang
-    # terpasang, atau teks kosong bila belum selesai.
+    # One attempt with one mirror. Returns the version of the installed
+    # pdfTeX, or an empty string if it did not finish.
     $installTempDir = Join-Path (Split-Path -Parent $script:TexLiveDir) "tmp"
     New-Item -ItemType Directory -Force -Path $installTempDir | Out-Null
 
@@ -697,9 +697,9 @@ function Install-TexLiveFrom([string]$Repository) {
     $env:TMP = $installTempDir
 
     try {
-        # cmd.exe menggabungkan stderr ke stdout agar PowerShell tidak
-        # menganggap pesan installer sebagai galat. Path dijamin tanpa spasi
-        # oleh Select-TexLiveBase, jadi tidak perlu tanda kutip tambahan.
+        # cmd.exe joins stderr to stdout, so PowerShell does not take the
+        # installer's messages for errors. Select-TexLiveBase makes sure the
+        # path has no spaces, so no extra quotes are needed.
         $commandLine = "$($installerBat.FullName) -no-gui -profile $profilePath -repository $Repository 2>&1"
         cmd.exe /d /c $commandLine | Write-CommandOutput
     }
@@ -752,8 +752,8 @@ function Install-TexLive {
         $repositories = @($Mirror.TrimEnd("/"))
     }
 
-    # Unduhan 1,3 GB bisa terputus di tengah jalan. Mirror berikutnya dicoba
-    # otomatis agar pengguna tidak perlu mengulang setup sendiri.
+    # A download of 1.3 GB can be interrupted. The next mirror is tried
+    # automatically, so that users do not have to run setup again themselves.
     foreach ($repository in $repositories) {
         if (-not (Test-TexLiveMirror $repository)) {
             continue
@@ -768,7 +768,7 @@ function Install-TexLive {
         }
 
         if ($version -ne "") {
-            # Penanda ini memberi tahu SeraTex bahwa TeX Live portabel siap dipakai.
+            # This marker tells SeraTex that the portable TeX Live is ready to use.
             Set-Content -LiteralPath $script:TexLiveReadyMarker -Value "Portable TeX Live is ready: $version" -Encoding ASCII
             Write-Good "TeX Live installed: $version"
             return
@@ -865,9 +865,9 @@ function Initialize-TexCaches {
 }
 
 function Initialize-Biber([string]$Biber) {
-    # Biber membongkar dirinya ke folder par-* di TEMP pada jalan pertama
-    # (30-90 detik). Dilakukan di sini agar kompilasi pertama yang memakai
-    # daftar pustaka tidak lambat.
+    # The first time it runs, biber unpacks itself into a par-* folder in TEMP
+    # (30-90 seconds). Doing it here keeps the first compile with a
+    # bibliography from being slow.
     Write-Step "Preparing bibliographies (once only, up to 90 seconds)"
 
     $ErrorActionPreference = "Continue"
@@ -885,14 +885,14 @@ function Initialize-Biber([string]$Biber) {
 
 
 # ---------------------------------------------------------------------------
-# Pembersihan
+# Cleaning up
 # ---------------------------------------------------------------------------
 
 function Clear-TempFiles {
     Write-Step "Removing temporary files"
 
-    # Folder par-* adalah cache biber; menghapusnya membuat kompilasi
-    # berikutnya dengan daftar pustaka kembali lambat.
+    # The par-* folders are the biber cache; without them, the next compile
+    # with a bibliography would be slow again.
     if (Test-Path -LiteralPath $TempDir) {
         Get-ChildItem -LiteralPath $TempDir -Force |
             Where-Object { $_.Name -notlike "par-*" } |
@@ -904,7 +904,7 @@ function Clear-TempFiles {
 
 
 # ---------------------------------------------------------------------------
-# Alur utama
+# Main steps
 # ---------------------------------------------------------------------------
 
 try {
@@ -922,8 +922,8 @@ catch {
     exit 1
 }
 
-# Semua program yang dijalankan dari sini memakai folder sementara milik
-# SeraTex, sama dengan yang dipakai aplikasinya.
+# Every program started from here uses SeraTex's own temporary folder, the
+# same one the application uses.
 $env:TEMP = $TempDir
 $env:TMP = $TempDir
 
@@ -977,8 +977,8 @@ if ($Unattended) {
     exit 0
 }
 
-# Peringatan dibiarkan terbaca dulu; bila semua lancar, SeraTex langsung
-# dibuka dan jendela setup tertutup sendiri (benar-benar satu klik).
+# Leave time to read a warning. If everything went well, SeraTex opens right
+# away and the setup window closes by itself (truly one click).
 if (-not $cachesReady) {
     Write-Warn "A test document failed to compile. SeraTex can still be opened, but check $LogFile"
     Read-Host "Press Enter to open SeraTex" | Out-Null

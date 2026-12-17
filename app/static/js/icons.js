@@ -1,4 +1,4 @@
-// Ikon garis sederhana (24x24). Warna mengikuti warna teks (currentColor).
+// Simple line icons (24x24). They take the colour of the text (currentColor).
 
 const STROKE_ICONS = {
     plus: "M12 5v14M5 12h14",
@@ -51,7 +51,7 @@ const STROKE_ICONS = {
     zip: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M11 6h1M11 9h1M11 12h1M10 15h3v3h-3z",
 };
 
-// Bagian ikon yang berupa lingkaran atau isi padat.
+// Parts of icons that are circles or solid shapes.
 const EXTRA_SHAPES = {
     sliders: '<circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
     listBullet: '<circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/>',
@@ -83,7 +83,7 @@ export function icon(name, className = "") {
         + `${pathElement}${extra}</svg>`;
 }
 
-// Logo SeraTex: cahaya putih masuk ke prisma lalu terurai menjadi spektrum.
+// The SeraTex logo: white light enters a prism and splits into a spectrum.
 export const LOGO = `
 <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
     <path d="M2 18.5L12.5 15.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>

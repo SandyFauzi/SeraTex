@@ -1,13 +1,13 @@
-// Membaca konteks teks LaTeX di sekitar kursor.
+// Reads the LaTeX text around the cursor.
 
 import { MATH_ENVIRONMENTS } from "./latex-data.js";
 
 /**
- * Apakah posisi `offset` di dalam teks berada di mode matematika?
+ * Is the position `offset` in the text in math mode?
  *
- * Memeriksa $...$, $$...$$, \(...\), \[...\], dan lingkungan persamaan
- * seperti equation/align. Komentar (%) dan karakter yang di-escape (\$)
- * diabaikan. Ini perkiraan cepat, bukan pengurai LaTeX lengkap.
+ * Checks $...$, $$...$$, \(...\), \[...\], and equation environments such as
+ * equation/align. Comments (%) and escaped characters (\$) are ignored. This
+ * is a quick estimate, not a complete LaTeX parser.
  */
 export function isInMath(text, offset) {
     let inlineDollar = false;
@@ -82,8 +82,8 @@ export function isCursorInMath(cm) {
 }
 
 /**
- * Bila kursor berada di dalam argumen {...} sebuah perintah, misal
- * "\cite{ein|", kembalikan nama perintah dan teks yang sedang diketik.
+ * If the cursor is inside the argument {...} of a command, such as
+ * "\cite{ein|", returns the command name and the text being typed.
  */
 export function argumentContext(textBeforeCursor) {
     const match = textBeforeCursor.match(/\\([a-zA-Z]+\*?)(?:\[[^\]]*\])*\{([^{}]*)$/);
@@ -103,7 +103,7 @@ export function argumentContext(textBeforeCursor) {
     };
 }
 
-/** Bila kursor tepat setelah "\nama", kembalikan nama yang sudah diketik. */
+/** If the cursor is right after "\name", returns the part of the name typed so far. */
 export function commandContext(textBeforeCursor) {
     const match = textBeforeCursor.match(/\\([a-zA-Z]*\*?)$/);
 
@@ -128,7 +128,7 @@ export function hasPackage(text, packageName) {
     return pattern.test(text);
 }
 
-/** Indeks baris (0-based) tempat \usepackage baru sebaiknya disisipkan. */
+/** The line index (0-based) where a new \usepackage should be inserted. */
 export function packageInsertLine(lines) {
     let lastPackageLine = -1;
     let documentClassLine = -1;
@@ -165,7 +165,7 @@ export function packageInsertLine(lines) {
     return -1;
 }
 
-/** Perkiraan jumlah kata isi dokumen, tanpa perintah dan rumus. */
+/** Estimates the number of words in the document, without commands and formulas. */
 export function countWords(text) {
     let body = text;
     const beginIndex = body.indexOf("\\begin{document}");

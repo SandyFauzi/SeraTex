@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Halaman editor: bilah atas, panel berkas, editor, dan pratinjau PDF
+   Editor page: top bar, files panel, editor, and PDF preview
    ========================================================================== */
 
 .editor-page {
@@ -9,10 +9,10 @@
     overflow: hidden;
 }
 
-/* Bilah atas */
+/* Top bar */
 
-/* Bilah atas boleh terlipat ke baris kedua pada jendela sempit atau zoom
-   200%, agar tombol di ujung kanan tidak terpotong. */
+/* The top bar may wrap onto a second line in a narrow window or at 200%
+   zoom, so that the buttons on the right are not cut off. */
 .topbar {
     display: flex;
     flex-wrap: wrap;
@@ -109,28 +109,28 @@
     opacity: 0.85;
 }
 
-/* Area kerja: sidebar | editor | PDF */
+/* Work area: sidebar | editor | PDF */
 
 .workspace {
     display: grid;
-    /* Lebar sidebar dan PDF yang tersimpan dibatasi persentase, sehingga
-       pada jendela sempit ketiga panel tetap muat dan tidak terpotong. */
+    /* The saved widths of the sidebar and the PDF are limited to a percentage,
+       so that all three panels still fit in a narrow window. */
     grid-template-columns:
         min(var(--sidebar-width, 230px), 25%)
         5px
         minmax(0, 1fr)
         5px
         min(var(--pdf-width, 44%), 55%);
-    /* Tinggi baris dikunci ke tinggi jendela; tanpa ini baris ikut
-       memanjang setinggi halaman PDF dan seluruh halaman ikut tergulir. */
+    /* The row is locked to the height of the window. Otherwise it grows as tall
+       as the PDF pages and the whole page scrolls. */
     grid-template-rows: minmax(0, 1fr);
     flex: 1;
     min-height: 0;
     overflow: hidden;
 }
 
-/* Jendela sempit (setengah layar atau zoom 200%): beri editor lebih banyak
-   ruang dengan memperkecil batas sidebar dan PDF. */
+/* Narrow windows (half a screen, or 200% zoom): give the editor more room
+   with lower limits for the sidebar and the PDF. */
 @media (max-width: 900px) {
     .workspace {
         grid-template-columns:
@@ -178,7 +178,7 @@ body.is-resizing .pdf-viewport {
     pointer-events: none;
 }
 
-/* Sidebar: berkas dan struktur */
+/* Sidebar: files and outline */
 
 .sidebar {
     display: flex;
@@ -264,7 +264,7 @@ body.is-resizing .pdf-viewport {
     background: var(--brand-soft);
 }
 
-/* Garis fokus digambar di dalam baris agar tidak terpotong tepi panel. */
+/* The focus ring is drawn inside the row, so the panel edge does not cut it off. */
 .tree-row:focus-visible {
     outline-offset: -2px;
 }
@@ -322,7 +322,7 @@ body.is-resizing .pdf-viewport {
     height: 16px;
     border-radius: 999px;
     background: var(--success-soft);
-    /* Dicampur warna teks agar tetap 4,5:1 di atas baris aktif. */
+    /* Mixed with the text colour to keep 4.5:1 on the active line. */
     color: color-mix(in srgb, var(--success) 75%, var(--text));
     font-size: 11px;
     font-weight: 600;
@@ -382,7 +382,7 @@ body.is-resizing .pdf-viewport {
     font-size: 12px;
 }
 
-/* Panel editor */
+/* Editor panel */
 
 .editor-pane {
     display: flex;
@@ -536,7 +536,7 @@ body.is-resizing .pdf-viewport {
     flex: 1;
 }
 
-/* Popover (palet simbol, pemilih tabel) */
+/* Popovers (symbol palette, table picker) */
 
 .popover {
     position: fixed;
@@ -546,7 +546,7 @@ body.is-resizing .pdf-viewport {
     border-radius: var(--radius);
     background: var(--elevated);
     box-shadow: var(--shadow);
-    /* Gerak dikurangi lewat aturan global di base.css. */
+    /* Motion is reduced by a global rule in base.css. */
     /* unslop-anything-ignore reduced-motion */
     animation: fade-in 0.1s ease-out;
 }
@@ -684,7 +684,7 @@ body.is-resizing .pdf-viewport {
     gap: 10px;
 }
 
-/* Panel PDF */
+/* PDF panel */
 
 .pdf-pane {
     position: relative;
@@ -779,7 +779,7 @@ body.is-resizing .pdf-viewport {
     background: var(--danger);
 }
 
-/* Sudut persegi membedakan jumlah peringatan dari jumlah galat (bulat). */
+/* Square corners tell the number of warnings from the number of errors (round). */
 .badge-warning {
     border-radius: 4px;
     background: var(--warning);
@@ -825,7 +825,7 @@ body.is-resizing .pdf-viewport {
     height: 100%;
 }
 
-/* Teks transparan di atas gambar halaman; lihat pdf-text-selection.js */
+/* Transparent text on top of the page image; see pdf-text-selection.js */
 
 .pdf-text-layer {
     position: absolute;
@@ -866,7 +866,7 @@ body.is-resizing .pdf-viewport {
     background: transparent;
 }
 
-/* Hanya teksnya yang bisa dipilih, bukan bagian kosong di antaranya. */
+/* Only the text can be selected, not the blank areas in between. */
 .pdf-text-layer,
 .is-dragging-pdf-text body {
     user-select: none;
@@ -923,7 +923,7 @@ body.is-resizing .pdf-viewport {
     font-size: 12px;
 }
 
-/* Panel log */
+/* Log panel */
 
 .log-panel {
     position: absolute;
@@ -1089,7 +1089,7 @@ body.is-resizing .pdf-viewport {
     color: var(--success);
 }
 
-/* Dialog bantuan */
+/* Help dialog */
 
 .shortcut-table {
     width: 100%;
@@ -1127,7 +1127,7 @@ body.is-resizing .pdf-viewport {
 }
 
 /* ==========================================================================
-   Tema CodeMirror
+   CodeMirror theme
    ========================================================================== */
 
 .cm-s-seratex.CodeMirror {
@@ -1200,7 +1200,7 @@ body.is-resizing .pdf-viewport {
     width: 14px;
 }
 
-/* Penanda galat di samping nomor baris: status nyata, dibedakan bentuk. */
+/* Error markers next to the line numbers: a real status, told apart by shape. */
 .diag-marker {
     /* unslop-anything-ignore status-dot */
     width: 8px;
@@ -1214,8 +1214,8 @@ body.is-resizing .pdf-viewport {
     background: var(--danger);
 }
 
-/* Bentuk ikut membedakan tingkat, bukan warna saja:
-   galat = bulat, peringatan = segitiga, tata letak = cincin. */
+/* The level is also shown by shape, not only by colour:
+   error = circle, warning = triangle, typesetting = ring. */
 .diag-marker.level-warning {
     width: 10px;
     height: 9px;
@@ -1254,7 +1254,7 @@ body.is-resizing .pdf-viewport {
     border-bottom: 1px dashed var(--brand);
 }
 
-/* Daftar pelengkapan otomatis */
+/* Autocomplete list */
 
 .CodeMirror-hints {
     z-index: 130;
@@ -1304,7 +1304,7 @@ li.CodeMirror-hint-active {
     font-size: 10.5px;
 }
 
-/* Dialog cari/ganti bawaan CodeMirror */
+/* The find and replace dialog of CodeMirror */
 
 .CodeMirror-dialog {
     padding: 6px 10px;
@@ -1343,7 +1343,7 @@ li.CodeMirror-hint-active {
     background: rgba(255, 196, 0, 0.3);
 }
 
-/* Menyunting bersama */
+/* Editing together */
 
 .people {
     display: flex;
@@ -1396,7 +1396,7 @@ li.CodeMirror-hint-active {
     animation: live-caret-name 2.4s forwards;
 }
 
-/* Di baris pertama tidak ada tempat di atas kursor. */
+/* On the first line there is no room above the cursor. */
 .live-caret.is-first-line .live-caret-name {
     top: 100%;
     bottom: auto;
@@ -1418,7 +1418,7 @@ li.CodeMirror-hint-active {
     background: color-mix(in srgb, var(--person) 28%, transparent);
 }
 
-/* Dialog berbagi */
+/* Sharing dialog */
 
 .share-warning {
     display: flex;

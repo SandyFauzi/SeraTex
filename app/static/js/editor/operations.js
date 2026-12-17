@@ -1,12 +1,12 @@
-// Penggabungan suntingan beberapa orang pada teks yang sama.
+// Combines the edits of several people to the same text.
 //
-// Satu suntingan adalah daftar langkah dari awal sampai akhir teks:
-//   bilangan positif = lewati, bilangan negatif = hapus, teks = sisipkan.
+// One edit is a list of steps from the start to the end of the text:
+//   positive number = keep, negative number = delete, string = insert.
 //
-// Pasangannya di server adalah app/seratex/operations.py, dan penjelasan
-// lengkapnya ada di sana. Aturan keduanya harus sama persis.
+// The counterpart on the server is app/seratex/operations.py, which has the
+// full explanation. Both must follow exactly the same rules.
 
-/** Menambah langkah, digabung dengan langkah sebelumnya bila sejenis. */
+/** Adds a step, joined with the previous one if it is of the same kind. */
 function append(operation, step) {
     if (step === 0 || step === "") {
         return;
@@ -24,7 +24,7 @@ function append(operation, step) {
     operation.push(step);
 }
 
-/** Mengganti removedLength karakter di start dengan inserted. */
+/** Replaces removedLength characters at start with inserted. */
 export function replacement(start, removedLength, inserted, textLength) {
     const operation = [];
     append(operation, start);
@@ -34,7 +34,7 @@ export function replacement(start, removedLength, inserted, textLength) {
     return operation;
 }
 
-/** Satu suntingan yang mengubah oldText menjadi newText. */
+/** One edit that changes oldText into newText. */
 export function difference(oldText, newText) {
     const shortest = Math.min(oldText.length, newText.length);
     let start = 0;
@@ -57,7 +57,7 @@ export function isEmpty(operation) {
     return operation.every((step) => typeof step === "number" && step > 0);
 }
 
-/** Pembaca langkah yang bisa mengambil sebagian langkah. */
+/** Reads steps and can take part of a step. */
 class Steps {
     constructor(operation) {
         this.operation = operation;
@@ -70,7 +70,7 @@ class Steps {
         this.current = this.operation[this.index];
     }
 
-    /** Memakai sepanjang length dari langkah sekarang. */
+    /** Uses up length units of the current step. */
     consume(length) {
         if (typeof this.current === "string") {
             this.current = this.current.slice(length);
@@ -93,9 +93,9 @@ class Steps {
 }
 
 /**
- * Menyesuaikan dua suntingan atas teks yang sama. Menerapkan first lalu
- * second' sama hasilnya dengan second lalu first'. Pada posisi yang sama,
- * sisipan first berada di depan.
+ * Adjusts two edits to the same text. Applying first and then second' gives
+ * the same result as second and then first'. At the same position, the text
+ * inserted by first comes first.
  */
 export function transform(first, second) {
     const firstResult = [];
@@ -140,7 +140,7 @@ export function transform(first, second) {
     return [firstResult, secondResult];
 }
 
-/** Menggabungkan dua suntingan yang berurutan menjadi satu. */
+/** Combines two edits that follow each other into one. */
 export function compose(first, second) {
     const result = [];
     const left = new Steps(first);
@@ -180,7 +180,7 @@ export function compose(first, second) {
     return result;
 }
 
-/** Posisi kursor setelah suntingan lain diterapkan. */
+/** The cursor position after another edit is applied. */
 export function transformPosition(position, operation) {
     let read = 0;
     let result = position;
@@ -203,7 +203,7 @@ export function transformPosition(position, operation) {
     return result;
 }
 
-/** Daftar penggantian {from, to, text} dalam koordinat teks sebelum disunting. */
+/** The list of replacements {from, to, text}, in positions of the text before the edit. */
 export function replacements(operation) {
     const edits = [];
     let position = 0;

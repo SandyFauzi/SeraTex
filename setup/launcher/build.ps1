@@ -1,10 +1,10 @@
 <#
-    Membuat SETUP.exe dan SeraTex.exe di folder utama SeraTex.
+    Builds SETUP.exe and SeraTex.exe in the main SeraTex folder.
 
-    Hanya memakai alat bawaan Windows: kompiler C# dari .NET Framework 4
-    (csc.exe) dan System.Drawing untuk menggambar ikon. Tidak ada yang
-    perlu dipasang. Jalankan ulang skrip ini bila logo atau kode peluncur
-    berubah:
+    Uses only what ships with Windows: the C# compiler of .NET Framework 4
+    (csc.exe) and System.Drawing to draw the icon. Nothing has to be
+    installed. Run this script again after changing the logo or the code
+    of the launchers:
 
         powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
 #>
@@ -21,7 +21,7 @@ Add-Type -AssemblyName System.Drawing
 
 
 # ---------------------------------------------------------------------------
-# Ikon: logo yang sama dengan app\static\img\logo.svg (kotak 32 x 32)
+# The icon: the same logo as app\static\img\logo.svg (a 32 x 32 square)
 # ---------------------------------------------------------------------------
 
 function New-Pen([string]$Hex, [double]$Width) {
@@ -42,10 +42,10 @@ function New-LogoBitmap([int]$Size) {
     $scale = $Size / 32.0
     $graphics.ScaleTransform([single]$scale, [single]$scale)
 
-    # Garis minimal sekitar 1,1 piksel agar ikon 16 piksel tetap terbaca.
+    # Lines are at least about 1.1 pixels wide, to stay visible in a 16-pixel icon.
     $minimumWidth = 1.1 / $scale
 
-    # Latar: kotak membulat dengan jari-jari 7.
+    # Background: a square with rounded corners (radius 7).
     $diameter = 14
     $background = New-Object System.Drawing.Drawing2D.GraphicsPath
     $background.AddArc(0, 0, $diameter, $diameter, 180, 90)
@@ -57,7 +57,7 @@ function New-LogoBitmap([int]$Size) {
     $backgroundBrush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml("#17181b"))
     $graphics.FillPath($backgroundBrush, $background)
 
-    # Cahaya masuk dan prisma.
+    # The light coming in, and the prism.
     $whitePen = New-Pen "#f2f3f5" ([Math]::Max(1.6, $minimumWidth))
     $graphics.DrawLine($whitePen, [single]2, [single]18.5, [single]12.5, [single]15.5)
 
@@ -69,7 +69,7 @@ function New-LogoBitmap([int]$Size) {
     )
     $graphics.DrawPolygon($prismPen, [System.Drawing.PointF[]]$prism)
 
-    # Spektrum yang keluar.
+    # The spectrum coming out.
     $rays = @(
         @("#ff6b6b", 19.5, 15.5, 30, 12),
         @("#ffd166", 19.8, 16.5, 30, 16),
@@ -97,8 +97,8 @@ function ConvertTo-PngBytes($Bitmap) {
 }
 
 function ConvertTo-DibBytes($Bitmap) {
-    # Gambar ikon klasik: BITMAPINFOHEADER, piksel BGRA dari baris bawah ke
-    # atas, lalu topeng AND 1-bit (semua nol karena transparansi memakai alfa).
+    # A classic icon image: BITMAPINFOHEADER, BGRA pixels from the bottom row to
+    # the top, then a 1-bit AND mask (all zeros, because alpha is used instead).
     $size = $Bitmap.Width
     $stream = New-Object System.IO.MemoryStream
     $writer = New-Object System.IO.BinaryWriter($stream)
@@ -136,8 +136,8 @@ function ConvertTo-DibBytes($Bitmap) {
 }
 
 function Write-IconFile([string]$Path, [int[]]$Sizes) {
-    # Ukuran 256 disimpan sebagai PNG agar kecil; ukuran lain sebagai
-    # bitmap klasik karena sebagian bagian Windows tidak membaca PNG kecil.
+    # Size 256 is stored as PNG to keep it small; the others are classic
+    # bitmaps, because some parts of Windows cannot read small PNG icons.
     $images = @()
 
     foreach ($size in $Sizes) {
@@ -161,7 +161,7 @@ function Write-IconFile([string]$Path, [int[]]$Sizes) {
     $writer.Write([uint16]1)
     $writer.Write([uint16]$Sizes.Count)
 
-    # ICONDIRENTRY untuk tiap ukuran
+    # One ICONDIRENTRY for each size
     $offset = 6 + 16 * $Sizes.Count
 
     for ($index = 0; $index -lt $Sizes.Count; $index++) {
@@ -189,7 +189,7 @@ function Write-IconFile([string]$Path, [int[]]$Sizes) {
 
 
 # ---------------------------------------------------------------------------
-# Kompilasi
+# Compiling
 # ---------------------------------------------------------------------------
 
 function Build-Launcher([string]$SourceName, [string]$OutputName) {

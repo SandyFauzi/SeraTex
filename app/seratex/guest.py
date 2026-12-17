@@ -1,8 +1,8 @@
 """
-Server untuk tamu yang membuka proyek bersama dari laptop lain.
+The server for guests who open a shared project from another computer.
 
-Tamu hanya bisa memakai proyek yang kodenya mereka masukkan. Daftar
-proyek, pengaturan berbagi, dan tombol Shut down tidak tersedia di sini.
+Guests can only use the project whose code they entered. The project list,
+the sharing controls, and the Shut down button are not available here.
 """
 
 import http.cookies
@@ -18,7 +18,7 @@ from .handler import SeraTexHandler
 from .handler import route
 
 
-# Tanda masuk dikirim lagi oleh browser pada setiap request.
+# The browser sends this access token again with every request.
 COOKIE_PREFIX = "seratex-"
 
 GUEST_ROUTES = [
@@ -30,7 +30,7 @@ GUEST_ROUTES = [
 class GuestHandler(SeraTexHandler):
     is_host = False
 
-    # Koneksi yang diam lebih lama dari ini ditutup.
+    # Connections that stay silent for longer than this are closed.
     timeout = 120
 
     def _routes(self):
@@ -38,11 +38,11 @@ class GuestHandler(SeraTexHandler):
 
     def _check_host(self):
         """
-        Hanya alamat IP yang diterima, bukan nama domain.
+        Accepts only IP addresses, not domain names.
 
-        Situs jahat bisa mengarahkan domainnya ke laptop ini (DNS
-        rebinding), tetapi browser tetap mengirim nama domain itu di
-        header Host.
+        A malicious website can point its domain at this computer (DNS
+        rebinding), but the browser still sends that domain name in the Host
+        header.
         """
         address, _, port = self.headers.get("Host", "").rpartition(":")
 
@@ -55,7 +55,7 @@ class GuestHandler(SeraTexHandler):
             raise ApiError(403, "Host not allowed.")
 
     def _authorize(self, handler_name, project_id=None):
-        # Halaman editor sendiri tidak memuat isi proyek.
+        # The editor page itself contains nothing from the project.
         if project_id is None or handler_name == "page_editor":
             return
 
@@ -77,7 +77,7 @@ class GuestHandler(SeraTexHandler):
         return sharing.guest_name(project_id, self._identity(project_id))
 
     # -----------------------------------------------------------------------
-    # Halaman dan API khusus tamu
+    # Pages and API for guests only
     # -----------------------------------------------------------------------
 
     def page_join(self):

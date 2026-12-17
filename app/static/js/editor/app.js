@@ -1,4 +1,4 @@
-// Halaman editor SeraTex: menyatukan editor, pohon berkas, PDF, dan log.
+// The SeraTex editor page: brings together the editor, file tree, PDF, and log.
 
 import { getJson, getText, projectUrl, sendJson, sendRaw, withQuery } from "../api.js";
 import { icon, LOGO } from "../icons.js";
@@ -50,7 +50,7 @@ const app = {
     previousTextPath: null,
     engineAvailable: true,
 
-    // Sesi bersama, atau null bila proyek tidak sedang dibagikan.
+    // The shared session, or null if the project is not being shared.
     live: null,
     isGuest: false,
     isRemoteCompiling: false,
@@ -100,7 +100,7 @@ const dom = {
 };
 
 // ===========================================================================
-// Dokumen: memuat, menyimpan, dan berpindah berkas
+// Documents: loading, saving, and switching files
 // ===========================================================================
 
 function modeFor(path) {
@@ -190,8 +190,8 @@ function onDocChange(entry, change) {
         scheduleStatusUpdate();
     }
 
-    // Suntingan orang lain sudah disimpan server, dan laptop merekalah yang
-    // meminta kompilasi.
+    // The server has already saved other people's edits, and their computers
+    // ask for the compile.
     if (change.origin === REMOTE_ORIGIN) {
         return;
     }
@@ -256,7 +256,7 @@ async function saveDoc(path) {
     } catch (error) {
         setSaveStatus("error", error.message);
 
-        // Proyek dibagikan dari tab lain.
+        // The project was shared from another tab.
         if (error.status === 409) {
             toast(error.message, "warning", 8000);
         }
@@ -403,7 +403,7 @@ async function jumpTo(path, line) {
 }
 
 // ===========================================================================
-// Status bar dan struktur dokumen
+// Status bar and document outline
 // ===========================================================================
 
 function scheduleStatusUpdate() {
@@ -436,7 +436,7 @@ function updateCursorStatus() {
 }
 
 // ===========================================================================
-// Kompilasi dan PDF
+// Compiling and the PDF
 // ===========================================================================
 
 function setCompileButton() {
@@ -452,9 +452,9 @@ function setCompileButton() {
 }
 
 /**
- * manual = true untuk Ctrl+S, Ctrl+Enter, dan tombol Kompilasi. Kompilasi
- * otomatis (manual = false) tidak membuka panel log sendiri agar tidak
- * mengganggu saat praktikan masih mengetik; cukup lencana merah di tombol Log.
+ * manual = true for Ctrl+S, Ctrl+Enter, and the Compile button. Automatic
+ * compiles (manual = false) do not open the log panel, to avoid disturbing
+ * someone who is still typing; the red badge on the Log button is enough.
  */
 async function compile({ manual = true } = {}) {
     window.clearTimeout(app.compileTimer);
@@ -567,7 +567,7 @@ async function reverseSync(page, x, y) {
 }
 
 // ===========================================================================
-// Pohon berkas dan rujukan
+// File tree and references
 // ===========================================================================
 
 async function refreshTree() {
@@ -586,7 +586,7 @@ async function refreshReferences() {
     try {
         app.references = await getJson(projectUrl(app.projectId, "/references"));
     } catch {
-        // Pelengkapan otomatis tetap berjalan dengan data lama.
+        // Autocomplete keeps working with the old data.
     }
 }
 
@@ -650,7 +650,7 @@ async function uploadFiles(files, folder = "") {
             const result = await sendRaw("POST", url, file, file.type || "application/octet-stream");
             saved.push(result.path);
 
-            // Saat bersama, isi barunya datang sebagai suntingan biasa.
+            // While sharing, the new contents arrive as an ordinary edit.
             if (!app.live) {
                 app.docs.delete(result.path);
             }
@@ -819,7 +819,7 @@ async function ensurePackage(packageName) {
 }
 
 // ===========================================================================
-// Menyunting bersama lewat jaringan lokal
+// Editing together on a local network
 // ===========================================================================
 
 function currentLiveDocument() {
@@ -837,7 +837,7 @@ function redoLive() {
     app.cm.scrollIntoView(null);
 }
 
-/** Menyambungkan editor ke sesi bersama, termasuk berkas yang sudah terbuka. */
+/** Connects the editor to the shared session, including files that are already open. */
 async function startLive() {
     app.live = new LiveSession(app.projectId, {
         onStatus: () => setSaveStatusForLive(),
@@ -858,7 +858,7 @@ async function startLive() {
         },
     });
 
-    // Riwayat undo bawaan ikut membatalkan ketikan orang lain.
+    // The built-in undo history would also undo what others typed.
     app.cm.undo = undoLive;
     app.cm.redo = redoLive;
     app.cm.undoSelection = undoLive;
@@ -889,7 +889,7 @@ function updateShareButton() {
     dom.shareButton.classList.toggle("is-open", app.live !== null);
     dom.shareButton.hidden = app.isGuest;
 
-    // Skrip Lua bisa mengubah berkas di laptop pembagi.
+    // Lua scripts can change files on the host's computer.
     const luaOption = dom.engineSelect.querySelector('option[value="lualatex"]');
     luaOption.disabled = app.live !== null;
 }
@@ -945,7 +945,7 @@ async function refreshAfterRemoteFileChange() {
         await refreshTree();
         refreshReferences();
     } catch {
-        // Dicoba lagi pada perubahan berikutnya atau saat jendela difokuskan.
+        // Tried again at the next change or when the window gets focus.
     }
 }
 
@@ -1024,7 +1024,7 @@ function closeGuestEditor() {
 }
 
 // ===========================================================================
-// Pengaturan proyek
+// Project settings
 // ===========================================================================
 
 function loadEditorPreferences() {
@@ -1249,7 +1249,7 @@ function showHelpDialog() {
 }
 
 // ===========================================================================
-// Tata letak, pintasan, dan kerangka halaman
+// Layout, shortcuts, and page structure
 // ===========================================================================
 
 function setupResizers() {
@@ -1301,9 +1301,9 @@ function setupResizers() {
 }
 
 /**
- * Memindahkan fokus ke elemen sebelum/sesudah editor dalam urutan Tab.
- * CodeMirror.Pass tidak cukup: keymap bawaan CodeMirror tetap menangkap
- * Tab dan menyisipkan karakter tab.
+ * Moves the focus to the element before or after the editor in Tab order.
+ * CodeMirror.Pass is not enough: CodeMirror's own keymap would still catch
+ * Tab and insert a tab character.
  */
 function focusOutsideEditor(cm, step) {
     const selector = [
@@ -1327,7 +1327,7 @@ function focusOutsideEditor(cm, step) {
     }
 }
 
-/** Enter setelah \begin{nama} otomatis menambahkan \end{nama}. */
+/** Enter after \begin{name} adds \end{name} automatically. */
 function autoCloseEnvironment(cm) {
     if (cm.somethingSelected()) {
         return CodeMirror.Pass;
@@ -1395,7 +1395,7 @@ function createEditor() {
             "Ctrl-I": () => app.toolbar.italic(),
             "Ctrl-U": () => app.toolbar.underline(),
             "Ctrl-/": "toggleComment",
-            // Padanan untuk macOS, tempat pintasan memakai tombol Cmd.
+            // The same for macOS, where shortcuts use the Cmd key.
             "Cmd-B": () => app.toolbar.bold(),
             "Cmd-I": () => app.toolbar.italic(),
             "Cmd-U": () => app.toolbar.underline(),
@@ -1407,8 +1407,8 @@ function createEditor() {
             "Ctrl-Alt-Right": () => syncToPdf(),
             "Enter": (cm) => autoCloseEnvironment(cm),
             "Tab": (cm) => {
-                // Esc lalu Tab: fokus keluar dari editor (agar pengguna
-                // papan ketik tidak terkunci di dalam editor).
+                // Esc, then Tab: the focus leaves the editor, so that people
+                // who use a keyboard are not trapped in it.
                 if (app.tabLeavesEditor) {
                     app.tabLeavesEditor = false;
                     focusOutsideEditor(cm, 1);
@@ -1446,10 +1446,10 @@ function createEditor() {
         },
     });
 
-    // Textarea tersembunyi milik CodeMirror butuh nama untuk pembaca layar.
+    // CodeMirror's hidden textarea needs a name for screen readers.
     app.cm.getInputField().setAttribute("aria-label", "LaTeX source");
 
-    // Hanya Tab yang langsung menyusul Esc yang keluar dari editor.
+    // Only a Tab right after Esc leaves the editor.
     app.cm.on("keydown", (cm, event) => {
         if (event.key !== "Escape" && event.key !== "Tab") {
             app.tabLeavesEditor = false;
@@ -1553,7 +1553,7 @@ function setupChrome() {
         updateSettings({ auto_compile: dom.autoCompile.checked });
     });
 
-    // Ctrl+S di luar editor juga menyimpan dan mengompilasi.
+    // Ctrl+S outside the editor also saves and compiles.
     document.addEventListener("keydown", (event) => {
         const isModifier = event.ctrlKey || event.metaKey;
 
@@ -1568,8 +1568,8 @@ function setupChrome() {
         }
     });
 
-    // Daftar berkas disegarkan saat kembali ke jendela, misal setelah
-    // menyalin gambar lewat Windows Explorer.
+    // The file list is refreshed on returning to the window, for example
+    // after copying an image in Windows Explorer.
     window.addEventListener("focus", () => {
         refreshTree().catch(() => {});
     });
@@ -1591,8 +1591,8 @@ function setupChrome() {
             return;
         }
 
-        // Kirim simpanan terakhir; keepalive membuat request tetap jalan
-        // walau halaman ditutup.
+        // Send the last changes; keepalive lets the request continue even
+        // when the page is closed.
         for (const entry of app.docs.values()) {
             if (entry.doc.isClean(entry.savedGeneration)) {
                 continue;
@@ -1663,7 +1663,7 @@ async function init() {
     try {
         project = await getJson(projectUrl(app.projectId));
     } catch (error) {
-        // Tamu yang belum memasukkan kode, atau kodenya sudah tidak berlaku.
+        // A guest who has not entered the code yet, or whose code no longer works.
         if (error.status === 401) {
             window.location.replace("/join");
             return;

@@ -1,12 +1,12 @@
 @echo off
-rem Setup SeraTex: klik dua kali sekali saja.
-rem Memakai Python dan LaTeX yang sudah ada di laptop; yang belum ada
-rem dipasang sebagai versi portabel ke folder runtime\.
+rem SeraTex Setup: double-click it once.
+rem Uses the Python and LaTeX already on this computer. Whatever is missing
+rem is installed as a portable copy in the runtime\ folder.
 setlocal
 title SeraTex Setup
 cd /d "%~dp0"
 
-rem Terjadi bila SETUP dibuka langsung dari dalam ZIP.
+rem This happens if SETUP was opened from inside the ZIP.
 if exist "%~dp0setup\setup.ps1" goto run
 echo Some SeraTex files are missing.
 echo Extract the whole ZIP first, then run SETUP from the extracted folder.
@@ -16,6 +16,6 @@ exit /b 1
 
 :run
 
-rem Bila gagal, setup.ps1 menahan jendelanya sendiri; bila berhasil,
-rem SeraTex langsung dibuka dan jendela ini tertutup.
+rem After a failure, setup.ps1 holds its own window open. If it succeeds,
+rem SeraTex opens right away and this window closes.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\setup.ps1" %*

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Setup SeraTex untuk macOS (EKSPERIMENTAL): klik dua kali sekali saja.
-# Memakai Python dan LaTeX yang sudah ada di Mac; yang belum ada dipasang
-# sebagai versi portabel ke folder runtime/.
+# SeraTex Setup for macOS (EXPERIMENTAL): double-click it once.
+# Uses the Python and LaTeX already on this Mac. Whatever is missing is
+# installed as a portable copy in the runtime/ folder.
 
 cd "$(dirname "$0")" || exit 1
 exec bash setup/setup-mac.sh "$@"

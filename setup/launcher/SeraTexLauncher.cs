@@ -1,5 +1,5 @@
-// SeraTex.exe: menjalankan server SeraTex lalu membuka browser, padanan START.bat.
-// Dibuat ulang dengan setup\launcher\build.ps1.
+// SeraTex.exe: starts the SeraTex server and opens the browser, like START.bat.
+// Built with setup\launcher\build.ps1.
 
 using System;
 using System.Diagnostics;
@@ -40,9 +40,9 @@ internal static class SeraTexLauncher
         startInfo.UseShellExecute = false;
         startInfo.WorkingDirectory = rootDir;
 
-        // Ctrl+C juga diterima server Python, yang lalu berhenti dengan rapi.
-        // Peluncur tidak ikut berhenti agar masih bisa menahan jendela bila
-        // server keluar karena galat.
+        // The Python server receives Ctrl+C too and then stops cleanly. The
+        // launcher keeps running, so it can still hold the window open if the
+        // server ends with an error.
         Console.CancelKeyPress += delegate(object sender, ConsoleCancelEventArgs eventArgs)
         {
             eventArgs.Cancel = true;
@@ -51,8 +51,8 @@ internal static class SeraTexLauncher
         Process process = Process.Start(startInfo);
         process.WaitForExit();
 
-        // Berhenti normal (tombol Matikan atau Ctrl+C): jendela langsung tertutup.
-        // Berhenti karena galat: jendela ditahan agar pesannya sempat dibaca.
+        // After a normal stop (the Shut down button or Ctrl+C), the window closes
+        // right away. After an error it stays open, so the message can be read.
         if (process.ExitCode != 0)
         {
             WaitForEnter();
@@ -77,8 +77,8 @@ internal static class SeraTexLauncher
             return chosenBySetup;
         }
 
-        // Terakhir: Python yang ada di PATH. Alias Microsoft Store di
-        // folder WindowsApps dilewati karena bisa jadi bukan Python.
+        // Last: the Python in PATH. The Microsoft Store aliases in the
+        // WindowsApps folder are skipped, because they may not be Python.
         string pathVariable = Environment.GetEnvironmentVariable("PATH") ?? "";
 
         foreach (string folder in pathVariable.Split(Path.PathSeparator))
@@ -99,7 +99,7 @@ internal static class SeraTexLauncher
             }
             catch (ArgumentException)
             {
-                // Isi PATH yang tidak valid dilewati.
+                // Invalid entries in PATH are skipped.
             }
         }
 
@@ -108,8 +108,8 @@ internal static class SeraTexLauncher
 
     private static string ReadSavedPython(string rootDir)
     {
-        // Ditulis setup bila memakai Python yang sudah ada di laptop. Bila
-        // folder disalin ke laptop lain, lokasinya bisa tidak berlaku lagi.
+        // Written by setup when it uses the Python already on this computer. The
+        // path may no longer be right after the folder is copied elsewhere.
         string savedPathFile = Path.Combine(rootDir, "runtime", "python-path.txt");
 
         if (!File.Exists(savedPathFile))

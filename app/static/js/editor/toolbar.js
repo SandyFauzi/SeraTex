@@ -1,4 +1,4 @@
-// Toolbar format bergaya pengolah kata: tombol untuk perintah LaTeX umum.
+// Formatting toolbar like a word processor: buttons for common LaTeX commands.
 
 import { icon } from "../icons.js";
 import { element, escapeHtml, openModal, toast } from "../ui.js";
@@ -17,16 +17,16 @@ const HEADINGS = [
 
 const IMAGE_PATTERN = /\.(png|jpe?g|pdf|eps|svg)$/i;
 
-// Simbol yang boleh dipakai di luar mode matematika.
+// Symbols that can be used outside math mode.
 const TEXT_SAFE_SYMBOLS = new Set(["\\AA", "\\ldots"]);
 
 // ---------------------------------------------------------------------------
-// Operasi teks
+// Text operations
 // ---------------------------------------------------------------------------
 
 /**
- * Membungkus seleksi dengan before...after. Bila seleksi sudah terbungkus,
- * bungkusnya dilepas (perilaku seperti tombol Bold di Word).
+ * Wraps the selection in before...after. If it is already wrapped, the
+ * wrapping is removed (like the Bold button in Word).
  */
 function toggleWrap(cm, before, after, placeholder) {
     const doc = cm.getDoc();
@@ -93,11 +93,11 @@ function applyHeading(cm, command) {
     const existingHeading = trimmed.match(/^\\(chapter|section|subsection|subsubsection|paragraph)(\*?)\{(.*)\}\s*$/);
 
     if (existingHeading) {
-        // Ubah tingkat judul, misal \section menjadi \subsection.
+        // Change the heading level, such as \section to \subsection.
         const replacement = `${indent}\\${command}${existingHeading[2]}{${existingHeading[3]}}`;
         doc.replaceRange(replacement, { line: cursor.line, ch: 0 }, { line: cursor.line, ch: line.length });
     } else if (trimmed && !trimmed.startsWith("\\")) {
-        // Jadikan baris biasa sebagai judul.
+        // Turn an ordinary line into a heading.
         doc.replaceRange(`${indent}\\${command}{${trimmed}}`, { line: cursor.line, ch: 0 }, { line: cursor.line, ch: line.length });
     } else {
         insertSnippet(cm, `\\${command}{\${1:Title}}`);
@@ -142,7 +142,7 @@ function insertArgumentCommand(cm, app, command, emptyMessage, items) {
 }
 
 // ---------------------------------------------------------------------------
-// Popover: palet simbol dan pemilih tabel
+// Popovers: symbol palette and table picker
 // ---------------------------------------------------------------------------
 
 let activePopover = null;
@@ -372,7 +372,7 @@ function showTablePicker(button, cm) {
 }
 
 // ---------------------------------------------------------------------------
-// Dialog gambar dan tautan
+// Image and link dialogs
 // ---------------------------------------------------------------------------
 
 async function showFigureDialog(app) {
@@ -533,7 +533,7 @@ async function showLinkDialog(app) {
 }
 
 // ---------------------------------------------------------------------------
-// Pembuatan toolbar
+// Building the toolbar
 // ---------------------------------------------------------------------------
 
 function toolButton({ title, html, onClick, label }) {

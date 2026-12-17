@@ -1,4 +1,4 @@
-// Halaman daftar proyek: membuat, mengimpor, membuka, dan mengelola proyek.
+// Projects page: creating, importing, opening, and managing projects.
 
 import { getJson, sendJson, sendRaw, projectUrl, withQuery } from "./api.js";
 import { icon, LOGO } from "./icons.js";
@@ -33,7 +33,7 @@ const searchInput = document.getElementById("search-input");
 const importInput = document.getElementById("import-input");
 
 // ---------------------------------------------------------------------------
-// Kerangka halaman
+// Page layout
 // ---------------------------------------------------------------------------
 
 function setupChrome() {
@@ -98,7 +98,7 @@ async function loadEngineInfo() {
 }
 
 // ---------------------------------------------------------------------------
-// Daftar proyek
+// Project list
 // ---------------------------------------------------------------------------
 
 async function loadProjects() {
@@ -152,8 +152,8 @@ function renderEmptyState() {
 function renderProjectRow(project) {
     const row = element("div", { className: "project-row" });
 
-    // Nama proyek adalah tautan asli: bisa dibuka di tab baru, dan
-    // bidang kliknya diperluas ke seluruh baris lewat CSS.
+    // The project name is a real link: it can be opened in a new tab, and
+    // CSS makes the whole row clickable.
     row.innerHTML = `
         <div class="project-title">
             <a class="project-name project-link" href="${projectPageUrl(project.id)}">${escapeHtml(project.name)}</a>
@@ -196,7 +196,7 @@ function openProject(projectId) {
 }
 
 // ---------------------------------------------------------------------------
-// Tindakan proyek
+// Project actions
 // ---------------------------------------------------------------------------
 
 async function showNewProjectDialog() {
@@ -272,7 +272,7 @@ async function showNewProjectDialog() {
     }
 }
 
-/** Mencari proyek yang dibagikan laptop lain di jaringan yang sama. */
+/** Looks for projects that other computers on this network are sharing. */
 function showJoinDialog() {
     const results = element("div", { className: "nearby-list", "aria-live": "polite" });
 
@@ -423,7 +423,7 @@ async function shutdownServer() {
     try {
         await sendJson("POST", "/api/shutdown");
     } catch {
-        // Server mungkin sudah berhenti sebelum sempat menjawab.
+        // The server may have stopped before it could answer.
     }
 
     document.body.innerHTML = `
@@ -435,7 +435,7 @@ async function shutdownServer() {
 }
 
 // ---------------------------------------------------------------------------
-// Seret dan lepas ZIP ke halaman
+// Dropping a ZIP onto the page
 // ---------------------------------------------------------------------------
 
 function setupDropZone() {

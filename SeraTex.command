@@ -1,14 +1,13 @@
 #!/bin/bash
-# SeraTex untuk macOS (EKSPERIMENTAL): menjalankan server lokal lalu
-# membuka browser. Jendela Terminal ini harus tetap terbuka selama
-# SeraTex dipakai.
+# SeraTex for macOS (EXPERIMENTAL): starts the local server, then the
+# browser. Keep this Terminal window open while using SeraTex.
 
 cd "$(dirname "$0")" || exit 1
 
 PYTHON_EXE="runtime/python-mac/bin/python3"
 PYTHON_PATH_FILE="runtime/python-path-mac.txt"
 
-# Tanpa Python portabel, dipakai Python Mac yang dipilih setup.
+# Without the portable Python, use the Python on this Mac that setup chose.
 if [ ! -x "$PYTHON_EXE" ] && [ -f "$PYTHON_PATH_FILE" ]; then
     PYTHON_EXE="$(cat "$PYTHON_PATH_FILE")"
 fi
@@ -24,8 +23,8 @@ fi
 "$PYTHON_EXE" -B app/server.py "$@"
 status=$?
 
-# Berhenti normal: selesai. Berhenti karena galat: jendela ditahan agar
-# pesannya sempat dibaca.
+# After a normal stop, this is the end. After an error, the window stays
+# open so the message can be read.
 if [ "$status" -ne 0 ]; then
     echo
     read -r -p "Press Enter to close this window." _

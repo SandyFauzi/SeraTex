@@ -1,12 +1,12 @@
-// Satu berkas yang disunting bersama: menghubungkan CodeMirror dengan teks
-// milik server.
+// One file that several people edit: connects CodeMirror to the text held by
+// the server.
 //
-// Suntingan lokal langsung tampil di editor, lalu dikirim. Selama menunggu
-// jawaban server, suntingan berada di salah satu dari dua tempat:
-//   inFlight  sudah dikirim, belum dikonfirmasi
-//   pending   belum dikirim
-// Suntingan orang lain yang datang disesuaikan dengan keduanya sebelum
-// diterapkan ke editor (lihat operations.js).
+// Local edits appear in the editor right away and are then sent. While waiting
+// for the server, an edit is in one of two places:
+//   inFlight  sent, not confirmed yet
+//   pending   not sent yet
+// Edits from others are adjusted to both before they are applied to the editor
+// (see operations.js).
 
 import {
     compose,
@@ -20,12 +20,12 @@ import {
 
 export const REMOTE_ORIGIN = "seratex-remote";
 
-// Ketikan yang berjarak kurang dari ini dibatalkan sekaligus oleh Ctrl+Z.
+// Typing with pauses shorter than this is undone in one go by Ctrl+Z.
 const UNDO_GROUP_DELAY = 1250;
 const UNDO_LIMIT = 500;
 
 export class LiveDocument {
-    /** onLocalChange dipanggil setiap kali ada suntingan yang perlu dikirim. */
+    /** onLocalChange is called whenever there is an edit to send. */
     constructor({ id, version, content, doc, onLocalChange }) {
         this.id = id;
         this.version = version;
@@ -46,7 +46,7 @@ export class LiveDocument {
         this.readEditor();
         const editorText = doc.getValue();
 
-        // Pengguna bisa sempat mengetik sebelum dokumen tersambung.
+        // Someone may have typed before the document was connected.
         if (editorText !== content) {
             this.pending = difference(content, editorText);
         }
@@ -64,13 +64,13 @@ export class LiveDocument {
     }
 
     // -----------------------------------------------------------------------
-    // Suntingan lokal
+    // Local edits
     // -----------------------------------------------------------------------
 
     /**
-     * CodeMirror mengabarkan perubahan setelah semuanya selesai diterapkan,
-     * padahal posisinya merujuk ke teks sebelum perubahan itu. Karena itu
-     * salinan baris disimpan di sini dan ikut diperbarui satu per satu.
+     * CodeMirror reports changes after all of them have been applied, but their
+     * positions refer to the text before each change. That is why a copy of the
+     * lines is kept here and updated one change at a time.
      */
     readEditor() {
         const text = this.doc.getValue();
@@ -118,7 +118,7 @@ export class LiveDocument {
             .concat(added, this.lines.slice(to.line + 1));
     }
 
-    /** Memindahkan suntingan yang menunggu menjadi satu kiriman. */
+    /** Turns the waiting edits into one message to send. */
     takeRequest(sequence) {
         this.inFlight = this.pending;
         this.pending = null;
@@ -140,18 +140,18 @@ export class LiveDocument {
     }
 
     // -----------------------------------------------------------------------
-    // Suntingan dari server
+    // Edits from the server
     // -----------------------------------------------------------------------
 
     /**
-     * Berkas yang tidak sedang tampil mengabarkan perubahannya sedikit
-     * terlambat. Selama itu suntingan orang lain harus menunggu.
+     * A file that is not on screen reports its changes slightly late. Edits from
+     * others have to wait until then.
      */
     get isSettled() {
         return this.doc.getEditor() !== null || this.doc.getValue() === this.lines.join("\n");
     }
 
-    /** change harus versi tepat setelah versi sekarang. */
+    /** change must be exactly the version after the current one. */
     receive(change, ownClientId) {
         this.version = change.version;
 
@@ -177,7 +177,7 @@ export class LiveDocument {
         this.readEditor();
     }
 
-    /** Mengganti seluruh isi dengan teks server, bila versinya tidak lagi cocok. */
+    /** Replaces everything with the server's text, when the versions no longer match. */
     reset({ document: id, version, content }) {
         this.id = id;
         this.version = version;
@@ -190,7 +190,7 @@ export class LiveDocument {
         this.readEditor();
     }
 
-    /** Posisi menurut server menjadi posisi di editor ini. */
+    /** Turns a position on the server into a position in this editor. */
     toLocalPosition(index) {
         let local = index;
 
@@ -209,7 +209,7 @@ export class LiveDocument {
         const doc = this.doc;
         const editor = doc.getEditor();
 
-        // Dari belakang ke depan, agar posisi yang belum diproses tetap benar.
+        // From back to front, so that positions not handled yet stay correct.
         const edits = replacements(operation).reverse();
 
         const applyAll = () => {
@@ -229,7 +229,7 @@ export class LiveDocument {
         return edits;
     }
 
-    /** Baris yang sedang dibaca tidak bergeser saat orang lain mengetik di atasnya. */
+    /** The line being read does not move when someone types above it. */
     keepScrollPosition(applyChange) {
         const editor = this.doc.getEditor();
 
@@ -252,10 +252,10 @@ export class LiveDocument {
     }
 
     // -----------------------------------------------------------------------
-    // Undo dan redo
+    // Undo and redo
     //
-    // Riwayat bawaan CodeMirror ikut membatalkan ketikan orang lain. Riwayat
-    // di sini hanya berisi suntingan sendiri.
+    // CodeMirror's own history would also undo what others typed. The history
+    // here only has this person's own edits.
     // -----------------------------------------------------------------------
 
     rememberUndo(inverse, origin) {
@@ -288,7 +288,7 @@ export class LiveDocument {
         this.lastOrigin = origin;
         this.lastChangeTime = now;
 
-        // Perubahan serentak (misal ganti semua) dibatalkan sekaligus.
+        // Changes made together (such as replace all) are undone in one go.
         this.isSameTask = true;
         queueMicrotask(() => {
             this.isSameTask = false;
@@ -318,7 +318,7 @@ export class LiveDocument {
     }
 }
 
-/** Menyesuaikan riwayat undo dengan suntingan orang lain. */
+/** Adjusts the undo history to edits from others. */
 function adjustStack(stack, remoteOperation) {
     const adjusted = [];
     let operation = remoteOperation;

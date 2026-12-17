@@ -37,7 +37,7 @@ PROJECT_TRASH_DIR = os.path.join(PROJECTS_DIR, PROJECT_TRASH_NAME)
 RUNTIME_DIR = os.path.join(ROOT_DIR, "runtime")
 TEMP_DIR = os.path.join(RUNTIME_DIR, "tmp")
 
-# The same as $SharedDir in setup/setup.ps1.
+# The same as $SharedDir in app/setup.ps1.
 SHARED_DIR = os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"), "SeraTex")
 
 # Written by setup once TeX Live is installed and has passed its test.
@@ -46,6 +46,11 @@ TEXLIVE_MARKER_NAME = "seratex-ready.txt"
 
 # The name written by setup up to version 1.1.0.
 OLD_TEXLIVE_MARKER_NAME = "seratex-siap.txt"
+
+# Written at the end of setup. Without it, SeraTex.bat (Windows) or
+# SeraTex.command (macOS) runs setup again.
+SETUP_DONE_NAME = "setup-done.txt" if IS_WINDOWS else "setup-done-mac.txt"
+SETUP_DONE_FILE = os.path.join(RUNTIME_DIR, SETUP_DONE_NAME)
 
 
 def set_projects_dir(path):
@@ -137,6 +142,14 @@ def prepare_environment():
 
     if not IS_WINDOWS:
         os.environ["TMPDIR"] = TEMP_DIR
+
+
+def request_setup():
+    """Makes setup run the next time SeraTex is opened."""
+    try:
+        os.remove(SETUP_DONE_FILE)
+    except OSError:
+        pass
 
 
 def find_program(name):

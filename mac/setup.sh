@@ -12,9 +12,11 @@
 # Does not use sudo, change the system PATH, or write to ~/Library.
 # Temporary files go in runtime/tmp.
 #
-# Run through SETUP.command. Options:
+# SeraTex.command runs this script the first time, and again if it did not
+# finish. To run it by hand: ./SeraTex.command --setup [options]
+#
 #   --portable      always install portable copies, even if the Mac has its own
-#   --unattended    ask nothing, and do not open SeraTex at the end
+#   --unattended    do not wait for a key after a failure or a warning
 #   --mirror URL    use one particular TeX Live mirror (its tlnet folder)
 #
 # Written for bash 3.2, which ships with macOS (no features of bash 4 or later).
@@ -43,6 +45,9 @@ LOG_FILE="$RUNTIME_DIR/setup-mac.log"
 # The Python on this Mac that setup chose; read by SeraTex.command.
 PYTHON_PATH_FILE="$RUNTIME_DIR/python-path-mac.txt"
 
+# Written once everything is ready. Without it, SeraTex.command runs setup again.
+SETUP_DONE_FILE="$RUNTIME_DIR/setup-done-mac.txt"
+
 PYTHON_SERIES="3.12"
 MINIMUM_FREE_GB=4
 
@@ -54,7 +59,7 @@ TEXLIVE_MIRRORS=(
     "https://mirrors.mit.edu/CTAN/systems/texlive/tlnet"
 )
 
-# The same as in the Windows version (setup/setup.ps1).
+# The same as in the Windows version (app/setup.ps1).
 TEXLIVE_COLLECTIONS=(
     "collection-basic"
     "collection-latex"
@@ -175,14 +180,14 @@ check_location() {
     write_info "Location: $ROOT_DIR"
 
     if [ "$(uname -s)" != "Darwin" ]; then
-        stop_setup "This script is for macOS only. On Windows, run SETUP.exe or SETUP.bat."
+        stop_setup "This script is for macOS only. On Windows, open SeraTex.bat."
     fi
 
     # TeX Live and some LaTeX programs have trouble with spaces, special
     # characters, and non-ASCII letters in paths. This also refuses iCloud
     # folders (which contain spaces and ~), and those are best avoided anyway.
     if printf '%s' "$ROOT_DIR" | LC_ALL=C grep -q '[^A-Za-z0-9/._-]'; then
-        stop_setup "The folder path contains spaces or special characters. Move the SeraTex folder to a simple path, such as ~/SeraTex, then run SETUP again."
+        stop_setup "The folder path contains spaces or special characters. Move the SeraTex folder to a simple path, such as ~/SeraTex, then open SeraTex again."
     fi
 
     write_good "This location can be used."
@@ -197,7 +202,7 @@ check_free_space() {
     write_info "Free space: $free_gb GB"
 
     if [ "$free_gb" -lt "$MINIMUM_FREE_GB" ]; then
-        stop_setup "Less than $MINIMUM_FREE_GB GB of free space. Free up some space, then run SETUP again."
+        stop_setup "Less than $MINIMUM_FREE_GB GB of free space. Free up some space, then open SeraTex again."
     fi
 }
 
@@ -418,7 +423,7 @@ select_mirror() {
         write_warn "Mirror not available ($code): $candidate"
     done
 
-    stop_setup "No TeX Live mirror could be reached. Check your internet connection, then run SETUP again."
+    stop_setup "No TeX Live mirror could be reached. Check your internet connection, then open SeraTex again."
 }
 
 write_profile() {
@@ -549,7 +554,7 @@ install_texlive() {
         *pdfTeX*)
             ;;
         *)
-            stop_setup "TeX Live was not installed completely. Run SETUP again to retry."
+            stop_setup "TeX Live was not installed completely. Open SeraTex again to retry."
             ;;
     esac
 
@@ -686,16 +691,13 @@ printf '\033[32m=============================================\033[0m\n'
 printf '\033[32m  Setup finished.\033[0m\n'
 printf '\033[32m=============================================\033[0m\n'
 
-if [ "$UNATTENDED" -eq 1 ]; then
-    exit 0
-fi
+echo "Setup finished: $(date '+%Y-%m-%d %H:%M:%S')" > "$SETUP_DONE_FILE"
 
-# Leave time to read a warning. If everything went well, SeraTex opens right
-# away in the same Terminal window.
+# Leave time to read a warning. If everything went well, SeraTex.command opens
+# SeraTex in this same window right away.
 if [ "$CACHES_READY" -eq 0 ]; then
     write_warn "A test document failed to compile. SeraTex can still be opened, but check $LOG_FILE"
     wait_for_enter "Press Enter to open SeraTex."
 fi
 
-echo "Opening SeraTex..."
-exec bash "$ROOT_DIR/SeraTex.command"
+exit 0

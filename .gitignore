@@ -5,7 +5,7 @@ runtime/
 projects/
 proyek/
 
-# Launchers and ZIP files that are built (see setup/launcher/build.ps1 and release.ps1)
+# The installer, which is built (see installer/build.ps1)
 *.exe
 *.zip
 .release/

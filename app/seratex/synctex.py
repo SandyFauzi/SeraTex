@@ -21,7 +21,7 @@ def _run_synctex(arguments, project_dir):
     synctex = config.find_program("synctex")
 
     if synctex is None:
-        raise ApiError(503, "The synctex program was not found. Run SETUP again.")
+        raise ApiError(503, "The synctex program was not found. Install SeraTex again to add it.")
 
     completed = subprocess.run(
         [synctex] + arguments,

@@ -16,10 +16,12 @@
     Nothing is written to the registry or the system PATH, and
     administrator rights are not needed.
 
-    Run through SETUP.exe or SETUP.bat. Parameters:
+    SeraTex.bat runs this script the first time, and again if it did not
+    finish. To run it by hand: SeraTex.bat --setup [parameters]
+
       -Portable     always install portable copies, even if Python and LaTeX
                     are already there, for example for a folder to hand out
-      -Unattended   do not hold the window after a failure or open SeraTex
+      -Unattended   do not wait for a key after a failure or a warning
       -Mirror URL   use one particular TeX Live mirror (its tlnet folder)
 #>
 param(
@@ -45,7 +47,7 @@ $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVer
 # The installer still checks the SHA-512 checksum of every package against
 # the package database. The GPG signature of that database is not checked on
 # Windows (the log says "not verified"). To use only an HTTPS mirror, run:
-# SETUP.bat -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
+# SeraTex.bat --setup -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
 $TexLiveMirrors = @(
     "http://mirror.unpad.ac.id/ctan/systems/texlive/tlnet",
     "https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet",
@@ -125,8 +127,11 @@ $script:TexLiveBin = ""
 $script:TexLiveReadyMarker = ""
 $LogFile = Join-Path $RuntimeDir "setup.log"
 
-# The Python on this computer that setup chose; read by SeraTex.exe and START.bat.
+# The Python on this computer that setup chose; read by SeraTex.bat.
 $PythonPathFile = Join-Path $RuntimeDir "python-path.txt"
+
+# Written once everything is ready. Without it, SeraTex.bat runs setup again.
+$SetupDoneFile = Join-Path $RuntimeDir "setup-done.txt"
 
 $script:UsesSystemPython = $false
 $script:UsesSystemLatex = $false
@@ -253,7 +258,7 @@ function Select-TexLiveBase {
     }
     elseif ($Portable) {
         Stop-Setup ("A portable folder needs a short path without spaces, outside OneDrive. " +
-            "Move the SeraTex folder to a path such as D:\SeraTex, then run SETUP again.")
+            "Move the SeraTex folder to a path such as D:\SeraTex, then try again.")
     }
 
     if (-not $Portable) {
@@ -270,7 +275,7 @@ function Select-TexLiveBase {
         }
     }
 
-    Stop-Setup "TeX Live needs $MinimumFreeGB GB of free space. Free up some space, then run SETUP again."
+    Stop-Setup "TeX Live needs $MinimumFreeGB GB of free space. Free up some space, then open SeraTex again."
 }
 
 
@@ -777,7 +782,7 @@ function Install-TexLive {
         Write-Warn "The installation from this mirror did not finish. Trying the next one."
     }
 
-    Stop-Setup "TeX Live could not be installed. Check your internet connection, then run SETUP again."
+    Stop-Setup "TeX Live could not be installed. Check your internet connection, then open SeraTex again."
 }
 
 function Install-ExtraTexPackages {
@@ -913,7 +918,7 @@ try {
 }
 catch {
     Write-Host "[FAILED] Windows does not allow writing to this folder: $RootDir" -ForegroundColor Red
-    Write-Host "Move the SeraTex folder somewhere else, such as Documents, then run SETUP again."
+    Write-Host "Move the SeraTex folder somewhere else, such as Documents, then open SeraTex again."
 
     if (-not $Unattended) {
         Read-Host "Press Enter to close this window" | Out-Null
@@ -965,35 +970,22 @@ $texLiveInFolder = $script:TexLiveDir.StartsWith($RuntimeDir, [StringComparison]
 
 if ($script:UsesSystemPython -or $script:UsesSystemLatex -or -not $texLiveInFolder) {
     Write-Host "SeraTex is ready on this computer."
-    Write-Host "To make a folder that also works on other computers without"
-    Write-Host "internet, run: SETUP.bat -Portable"
 }
 else {
     Write-Host "This SeraTex folder is now portable: copy the whole folder to"
     Write-Host "another computer (for example on a USB drive), no setup needed."
 }
 
-if ($Unattended) {
-    exit 0
-}
+Set-Content -LiteralPath $SetupDoneFile -Value "Setup finished: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -Encoding ASCII
 
-# Leave time to read a warning. If everything went well, SeraTex opens right
-# away and the setup window closes by itself (truly one click).
+# Leave time to read a warning. If everything went well, SeraTex.bat opens
+# SeraTex in this same window right away.
 if (-not $cachesReady) {
     Write-Warn "A test document failed to compile. SeraTex can still be opened, but check $LogFile"
-    Read-Host "Press Enter to open SeraTex" | Out-Null
+
+    if (-not $Unattended) {
+        Read-Host "Press Enter to open SeraTex" | Out-Null
+    }
 }
 
-$launcher = Join-Path $RootDir "SeraTex.exe"
-
-if (-not (Test-Path -LiteralPath $launcher)) {
-    $launcher = Join-Path $RootDir "START.bat"
-}
-
-Write-Host "Opening SeraTex..."
-$startInfo = New-Object System.Diagnostics.ProcessStartInfo
-$startInfo.FileName = $launcher
-$startInfo.WorkingDirectory = $RootDir
-$startInfo.UseShellExecute = $true
-[System.Diagnostics.Process]::Start($startInfo) | Out-Null
 exit 0

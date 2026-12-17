@@ -117,7 +117,7 @@ def compile_project(project_id):
     if not engine_info["available"]:
         raise ApiError(
             503,
-            "No LaTeX engine is installed. Close SeraTex, then run SETUP.",
+            "No LaTeX engine is installed. Close SeraTex and open it again to install it.",
         )
 
     main_path = os.path.join(project_dir, settings["main"])

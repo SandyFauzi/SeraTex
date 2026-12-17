@@ -89,7 +89,8 @@ async function loadEngineInfo() {
             chip.title = info.engine.version;
         } else {
             chip.classList.add("is-missing");
-            chip.textContent = "LaTeX engine not installed - run SETUP";
+            chip.textContent = "No LaTeX engine";
+            chip.title = "Close SeraTex and open it again to install LaTeX";
         }
     } catch (error) {
         chip.classList.add("is-missing");

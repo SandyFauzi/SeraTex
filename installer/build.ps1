@@ -1,23 +1,30 @@
 <#
-    Builds SETUP.exe and SeraTex.exe in the main SeraTex folder.
+    Builds SeraTex-Setup.exe in .release\: the single file that people
+    download to install SeraTex.
 
     Uses only what ships with Windows: the C# compiler of .NET Framework 4
     (csc.exe) and System.Drawing to draw the icon. Nothing has to be
-    installed. Run this script again after changing the logo or the code
-    of the launchers:
+    installed. The contents come from the files tracked by Git, so runtime\
+    and projects\ never go in and private documents are safe:
 
-        powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
+        powershell -ExecutionPolicy Bypass -File installer\build.ps1
 #>
 
 $ErrorActionPreference = "Stop"
 
 $SourceDir = $PSScriptRoot
-$RootDir = Split-Path -Parent (Split-Path -Parent $SourceDir)
+$RootDir = Split-Path -Parent $SourceDir
+$ReleaseDir = Join-Path $RootDir ".release"
+$OutputPath = Join-Path $ReleaseDir "SeraTex-Setup.exe"
+$PayloadPath = Join-Path $ReleaseDir "payload.zip"
+$VersionPath = Join-Path $ReleaseDir "Version.cs"
 $IconPath = Join-Path $SourceDir "seratex.ico"
 $ManifestPath = Join-Path $SourceDir "app.manifest"
 $Compiler = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 
 # ---------------------------------------------------------------------------
@@ -189,32 +196,103 @@ function Write-IconFile([string]$Path, [int[]]$Sizes) {
 
 
 # ---------------------------------------------------------------------------
+# The files that get installed
+# ---------------------------------------------------------------------------
+
+function Get-PayloadFiles {
+    # Returns pairs: the file in this repository, and its place in the
+    # installed folder. Only SeraTex.bat is at the top, so that it is clear
+    # what to open.
+    $pairs = @(
+        @("SeraTex.bat", "SeraTex.bat"),
+        @("installer/seratex.ico", "app/seratex.ico"),
+        @("GUIDE.md", "app/docs/GUIDE.md"),
+        @("LICENSE", "app/docs/LICENSE"),
+        @("NOTICE", "app/docs/NOTICE"),
+        @("THIRD_PARTY_NOTICES.md", "app/docs/THIRD_PARTY_NOTICES.md")
+    )
+
+    $appFiles = @(git -C $RootDir ls-files app)
+
+    if ($LASTEXITCODE -ne 0 -or $appFiles.Count -eq 0) {
+        throw "Could not read the file list from Git."
+    }
+
+    foreach ($file in $appFiles) {
+        $pairs += ,@($file, $file)
+    }
+
+    return $pairs
+}
+
+function New-Payload {
+    if (Test-Path -LiteralPath $PayloadPath) {
+        Remove-Item -LiteralPath $PayloadPath -Force
+    }
+
+    $archive = [System.IO.Compression.ZipFile]::Open($PayloadPath, [System.IO.Compression.ZipArchiveMode]::Create)
+
+    try {
+        foreach ($pair in Get-PayloadFiles) {
+            $source = Join-Path $RootDir $pair[0]
+            $level = [System.IO.Compression.CompressionLevel]::Optimal
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $source, $pair[1], $level) | Out-Null
+        }
+    }
+    finally {
+        $archive.Dispose()
+    }
+}
+
+
+# ---------------------------------------------------------------------------
 # Compiling
 # ---------------------------------------------------------------------------
 
-function Build-Launcher([string]$SourceName, [string]$OutputName) {
-    $source = Join-Path $SourceDir $SourceName
-    $output = Join-Path $RootDir $OutputName
+function New-VersionFile {
+    $versionSource = Get-Content -Path (Join-Path $RootDir "app\seratex\__init__.py") -Raw
 
-    & $Compiler /nologo /target:exe /optimize+ `
-        "/win32icon:$IconPath" `
-        "/win32manifest:$ManifestPath" `
-        "/out:$output" `
-        $source
-
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not compile $SourceName."
+    if ($versionSource -notmatch 'VERSION = "(\d+\.\d+\.\d+)"') {
+        throw "The version number was not found in app\seratex\__init__.py."
     }
 
-    Write-Host "Built: $output"
+    $lines = @(
+        "using System.Reflection;",
+        "[assembly: AssemblyTitle(`"SeraTex Setup`")]",
+        "[assembly: AssemblyProduct(`"SeraTex`")]",
+        "[assembly: AssemblyCopyright(`"Copyright (C) 2026 SandyFauzi. GPL-3.0-only.`")]",
+        "[assembly: AssemblyVersion(`"$($Matches[1]).0`")]"
+    )
+    Set-Content -LiteralPath $VersionPath -Value $lines -Encoding ASCII
 }
 
 if (-not (Test-Path $Compiler)) {
     throw "The C# compiler that ships with Windows was not found at $Compiler"
 }
 
+New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
 Write-IconFile $IconPath @(16, 24, 32, 48, 64, 128, 256)
-Write-Host "Built: $IconPath"
+New-Payload
+New-VersionFile
 
-Build-Launcher "SetupLauncher.cs" "SETUP.exe"
-Build-Launcher "SeraTexLauncher.cs" "SeraTex.exe"
+& $Compiler /nologo /target:winexe /optimize+ `
+    "/win32icon:$IconPath" `
+    "/win32manifest:$ManifestPath" `
+    "/resource:$PayloadPath,payload.zip" `
+    "/resource:$IconPath,seratex.ico" `
+    /reference:System.IO.Compression.dll `
+    /reference:System.Web.Extensions.dll `
+    /reference:Microsoft.CSharp.dll `
+    "/out:$OutputPath" `
+    $VersionPath `
+    (Join-Path $SourceDir "Installer.cs")
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not compile the installer."
+}
+
+Remove-Item -LiteralPath $PayloadPath, $VersionPath -Force
+
+$hash = (Get-FileHash -LiteralPath $OutputPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Write-Host "Built: $OutputPath"
+Write-Host "SHA-256: $hash"

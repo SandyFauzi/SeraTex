@@ -45,7 +45,7 @@ def print_banner(url, engine):
     if engine["available"]:
         print(f"  LaTeX engine : {engine['source']} ({engine['version']})")
     else:
-        print("  LaTeX engine : NOT INSTALLED - run SETUP")
+        print("  LaTeX engine : NOT INSTALLED - close SeraTex and open it again to install it")
 
     print()
     print("  Keep this window open while you use SeraTex.")
@@ -64,6 +64,9 @@ def main():
     server, port = create_server(arguments.port)
     url = f"http://127.0.0.1:{port}/"
     engine = config.detect_engine()
+
+    if not engine["available"]:
+        config.request_setup()
 
     print_banner(url, engine)
 

@@ -460,7 +460,7 @@ async function compile({ manual = true } = {}) {
     window.clearTimeout(app.compileTimer);
 
     if (!app.engineAvailable) {
-        toast("No LaTeX engine is installed. Close SeraTex, then run SETUP.", "error", 6000);
+        toast("No LaTeX engine is installed. Close SeraTex and open it again to install it.", "error", 6000);
         return;
     }
 
@@ -1647,7 +1647,7 @@ function showEngineMissing() {
     const empty = document.getElementById("pdf-empty");
     empty.innerHTML = `
         <p><strong>No LaTeX engine is installed.</strong></p>
-        <p class="pdf-empty-hint">Close the SeraTex window, run SETUP, then open SeraTex again.</p>`;
+        <p class="pdf-empty-hint">Close SeraTex and open it again to install it.</p>`;
     dom.compileButton.disabled = true;
 }
 

@@ -24,15 +24,33 @@ Contents:
 - Windows 10 or 11, 64-bit. For a Mac, see section 9.
 - About 4 GB of free space. If your computer already has a complete LaTeX, a few MB is enough.
 - Any modern browser: Chrome, Edge, or Firefox.
-- Internet is only needed if you run `SETUP` yourself. If an assistant gave you the SeraTex folder
-  on a USB drive, you do not need internet at all.
+- Internet is only needed to install SeraTex. If an assistant gave you the SeraTex folder on a USB
+  drive, you do not need internet at all.
 
 ## 2. Installing SeraTex
 
-### Where to put the folder
+### Option A: a folder from your assistant
 
-The SeraTex folder can be on any drive and in any folder, including `Downloads` or `Documents`, as
-long as Windows lets you write there. Avoid `C:\Program Files`.
+1. Copy the **whole** SeraTex folder from the USB drive to, for example, `D:\SeraTex`.
+2. Done. Continue with section 3.
+
+### Option B: install it yourself
+
+1. Download
+   [`SeraTex-Setup.exe`](https://github.com/SandyFauzi/SeraTex/releases/latest/download/SeraTex-Setup.exe).
+2. Open it and click **Install**.
+3. Wait. If your computer has no LaTeX yet, about 1.3 GB is downloaded, so the time depends on your
+   internet speed; on an ordinary connection it can take tens of minutes. If you already have Python
+   and LaTeX, it takes about a minute.
+4. SeraTex opens in your browser by itself.
+
+If it is interrupted, for example because the internet connection was lost, open SeraTex again. Setup
+then retries whatever did not finish.
+
+### Where SeraTex goes
+
+The installer suggests a `SeraTex` folder in your user folder. Click **Change...** to put it somewhere
+else, for example on another drive. Any folder works as long as Windows lets you write there.
 
 The TeX Live installer only works in a short path without spaces. Setup takes care of this:
 
@@ -43,25 +61,6 @@ The TeX Live installer only works in a short path without spaces. Setup takes ca
 
 Only a folder in a simple path can be copied to another computer and used there without internet
 (see section 10).
-
-### Option A: a folder from your assistant (easiest)
-
-1. Copy the **whole** SeraTex folder from the USB drive to, for example, `D:\SeraTex`.
-2. Done. Continue with section 3.
-
-### Option B: install it yourself from the internet
-
-1. Download the latest `windows-x64.zip` file from the
-   [Releases page](https://github.com/SandyFauzi/SeraTex/releases/latest), then **extract all of
-   it**. Do not run `SETUP` from inside the ZIP.
-2. Double-click **`SETUP`** (the one with the prism icon).
-3. Wait. If your computer has no LaTeX yet, setup downloads about 1.3 GB, so the time depends on your
-   internet speed; on an ordinary connection it can take tens of minutes. If you already have Python
-   and LaTeX, setup finishes in seconds.
-4. When it is done, SeraTex opens by itself and the setup window closes. There is no button to press.
-
-Setup asks no questions. Its window only stops if a step fails, and then shows the message until you
-press Enter.
 
 ### If you already have Python or LaTeX
 
@@ -78,48 +77,29 @@ LaTeX counts as complete if it has `latexmk`, `biber`, `synctex`, XeLaTeX, LuaLa
 SeraTex uses, and can compile a test document. If it cannot be completed (for example MiKTeX without
 Perl), the setup window shows why.
 
-To install the portable copies anyway, for example to prepare a folder to hand out, run this from a
-Command Prompt in the SeraTex folder:
-
-```
-SETUP.bat -Portable
-```
-
 ### What setup writes
 
-Setup writes inside the SeraTex folder. There are only two exceptions: TeX Live goes in
-`C:\ProgramData\SeraTex` if the path of the SeraTex folder does not suit it, and missing packages are
-added to the LaTeX you already have. The Windows registry and PATH are not changed, and administrator
-rights are not needed.
+Setup writes inside the SeraTex folder, with three exceptions: the shortcut on your desktop, TeX Live
+in `C:\ProgramData\SeraTex` if the path of the SeraTex folder does not suit it, and missing packages
+that are added to the LaTeX you already have. The Windows registry and PATH are not changed, and
+administrator rights are not needed.
 
-To remove SeraTex, delete its folder, and `C:\ProgramData\SeraTex` if it exists.
-
-You can run setup again at any time. It skips what is already installed and tests LaTeX again.
+To remove SeraTex, delete its folder, the desktop shortcut, and `C:\ProgramData\SeraTex` if it exists.
 
 ### Updating to a new version
 
 1. Click **Shut down** on the projects page.
-2. Extract the new ZIP and copy its contents over your SeraTex folder, replacing the old files.
-3. Open `SeraTex`. You do not need to run setup again.
+2. Download the new `SeraTex-Setup.exe`, open it, and click **Update**. If it shows another folder than
+   the one you use, click **Change...** first.
 
-Up to version 1.1.0, some names were in Indonesian. SeraTex renames your old projects folder the
-first time you open the new version:
-
-| Old name | New name |
-| --- | --- |
-| `proyek\` | `projects\` |
-| `proyek\.sampah` | `projects\.trash` |
-| `.seratex\sampah` in a project | `.seratex\trash` |
-| `MULAI.bat` | `START.bat` |
-| `PANDUAN.md` | `GUIDE.md` |
-
-You can delete the leftover `MULAI.bat`, `PANDUAN.md`, `setup\peluncur`, `app\templates\artikel`, and
-`app\templates\kosong` after updating. They are not used anymore.
+Your projects stay as they are. The installer removes launchers of older versions, such as `SETUP.exe`
+and `START.bat`. Up to version 1.1.0 the projects folder was called `proyek`; SeraTex renames it to
+`projects` the first time you open the new version.
 
 ## 3. Opening and closing SeraTex
 
-**To open it:** double-click **`SeraTex`** (with the prism icon). A black window appears, then your
-browser opens at `http://127.0.0.1:8765/`.
+**To open it:** double-click **SeraTex** on your desktop, or `SeraTex.bat` in the SeraTex folder. A
+black window appears, then your browser opens at `http://127.0.0.1:8765/`.
 
 > Keep that black window open while you use SeraTex. It is the engine; the browser only shows the
 > result.
@@ -128,12 +108,6 @@ If the browser does not open by itself, open one and type the address shown in t
 
 **To close it:** click **Shut down** at the top right of the projects page, or press `Ctrl + C` in the
 black window. The window closes by itself. Your work is already saved.
-
-**`.exe` and `.bat`:** the SeraTex folder has two versions of each launcher, and both do the same:
-`SETUP.exe` and `SETUP.bat`, and `SeraTex.exe` and `START.bat`. Use the `.exe` version. If your
-antivirus blocks it, use the `.bat` version. Windows usually hides file extensions; the `.exe` version
-is the one with the prism icon. Downloading the source code from GitHub gives you only the `.bat`
-versions.
 
 ## 4. Writing a document
 
@@ -301,14 +275,15 @@ If the project used XeLaTeX or LuaLaTeX, choose that engine in the top bar. The 
 
 | What you see | What to do |
 | --- | --- |
-| Your antivirus blocks or deletes `SETUP.exe` or `SeraTex.exe` | Use `SETUP.bat` and `START.bat`, which do the same. The `.exe` files are not digitally signed, so some antivirus programs are suspicious of them. |
-| "Windows protected your PC" (SmartScreen) | This appears for folders downloaded from the internet. Click **More info → Run anyway**, or use the `.bat` version. Folders copied from a USB drive usually do not show it. |
-| "Some SeraTex files are missing" | `SETUP` or `START` was opened from inside the ZIP. Extract the whole ZIP first, then open it from the extracted folder. |
-| "Windows does not allow writing to this folder" | Move the SeraTex folder somewhere else, such as `Documents`, then run `SETUP` again. |
+| Your antivirus blocks `SeraTex-Setup.exe` | Download **Source code (zip)** from the [Releases page](https://github.com/SandyFauzi/SeraTex/releases/latest), extract it, and open `SeraTex.bat`. The `.exe` is not digitally signed, so some antivirus programs are suspicious of it. |
+| "Windows protected your PC" (SmartScreen) | This appears for new programs from the internet. Click **More info → Run anyway**. |
+| "Some SeraTex files are missing" | `SeraTex.bat` was opened from inside a ZIP, or moved out of its folder. Extract the whole ZIP first, or install SeraTex again. |
+| "Windows does not allow writing to this folder" | Click **Change...** in the installer and choose another folder, such as `Documents`. |
+| "This folder already has other files in it" | Choose an empty folder, or a new one, so that SeraTex does not mix with your own files. |
+| "SeraTex is open" during an update | Click **Shut down** on the projects page, then click **Update** again. |
 | "A portable folder needs a short path without spaces" | Only with `-Portable`. Move the folder to a simple path such as `D:\SeraTex`, then try again. |
-| Setup fails while downloading TeX Live | Setup has already tried several servers. Check your internet connection, then run `SETUP` again. You can also choose a server yourself (see the example below the table). |
-| "No LaTeX engine is installed" | Close SeraTex, run `SETUP`, then open `SeraTex` again. |
-| "SeraTex is not set up yet" | The Python it used has been removed, or the folder was copied from a computer that uses its own Python. Run `SETUP` once. |
+| Setup fails while downloading TeX Live | Setup has already tried several servers. Check your internet connection, then open SeraTex again. You can also choose a server yourself (see the example below the table). |
+| "No LaTeX engine is installed" | Close SeraTex and open it again. Setup then installs what is missing. |
 | "Some projects could not be moved from the old 'proyek' folder" | After an update, another program is using your old projects folder. Your projects are safe and still open normally. Close programs that use the folder, then start SeraTex again. |
 | The browser does not open | Read the message in the black window. If port 8765 is in use, SeraTex uses the next one; the address is in that window. If there is an error, the window stays open until you press Enter. |
 | The first compile is very slow | This is normal for a project with a bibliography on a new computer. Wait until it finishes; the next one is fast. |
@@ -322,7 +297,7 @@ If the project used XeLaTeX or LuaLaTeX, choose that engine in the top bar. The 
 To choose a download server yourself, run this from a Command Prompt in the SeraTex folder:
 
 ```
-SETUP.exe -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
+SeraTex.bat --setup -Mirror https://mirror.aarnet.edu.au/pub/CTAN/systems/texlive/tlnet
 ```
 
 The technical log of setup is in `runtime\setup.log`.
@@ -338,22 +313,24 @@ and **not** in iCloud Drive.
 
 **Installing and opening:**
 
-1. Double-click `SETUP.command`. Terminal opens and setup runs.
-2. When it is done, SeraTex opens in the same Terminal window.
-3. From then on, double-click `SeraTex.command` to open SeraTex.
+1. Download **Source code (zip)** from the
+   [Releases page](https://github.com/SandyFauzi/SeraTex/releases/latest) and extract it.
+2. Open the `mac` folder and double-click `SeraTex.command`. Terminal opens and, the first time, setup
+   runs.
+3. When it is done, SeraTex opens in the same Terminal window. Use `SeraTex.command` from then on too.
 
 As on Windows, setup uses the Python and LaTeX (such as MacTeX) you already have if they pass its
 test. Missing parts are downloaded, because the Windows versions of TeX Live and Python do not run on
 a Mac. They go in `runtime/python-mac` and `runtime/texlive-mac`, so one folder can hold both the
 Windows and the Mac version (about 7 GB with both installed). To always install the portable copies,
-run `./SETUP.command --portable` in Terminal.
+run `./SeraTex.command --setup --portable` in Terminal, in the `mac` folder.
 
 **If a `.command` file does not open:**
 
 | Message | What to do |
 | --- | --- |
 | "cannot be opened because it is from an unidentified developer" or "Apple cannot check it" | Right-click the file → **Open** → **Open**. Or open **System Settings → Privacy & Security** and click **Open Anyway**. |
-| "could not be executed because you do not have appropriate access privileges" | The file is no longer marked as a program, usually because the folder was moved in a ZIP made on Windows. Open Terminal in the SeraTex folder and run `chmod +x SETUP.command SeraTex.command`. |
+| "could not be executed because you do not have appropriate access privileges" | The file is no longer marked as a program, usually because the folder was moved in a ZIP made on Windows. Open Terminal in the `mac` folder and run `chmod +x SeraTex.command`. |
 
 The technical log of the Mac setup is in `runtime/setup-mac.log`.
 
@@ -361,37 +338,31 @@ The technical log of the Mac setup is in `runtime/setup-mac.log`.
 
 ### Preparing a folder to hand out
 
-1. Put the folder in a simple path such as `D:\SeraTex`, then run `SETUP.bat -Portable` once on your
-   own computer and let it finish. `-Portable` matters if you already have Python or LaTeX: without it,
-   the folder contains neither and does not work on the students' computers.
-2. Empty the `projects` folder if it has projects of your own.
-3. Copy the whole SeraTex folder (about 3.5 GB) to a USB drive.
+1. Install SeraTex in a simple path such as `D:\SeraTex`, then close it.
+2. Open a Command Prompt in that folder and run `SeraTex.bat --setup -Portable`. `-Portable` matters if
+   you already have Python or LaTeX: without it, the folder contains neither and does not work on the
+   students' computers.
+3. Empty the `projects` folder if it has projects of your own.
+4. Copy the whole SeraTex folder (about 3.5 GB) to a USB drive.
 
-Students only copy the folder and open `SeraTex`; they do not need internet. One thing does not come
+Students only copy the folder and open `SeraTex.bat`; they do not need internet. One thing does not come
 along: the biber cache, because its name depends on the Windows user name. So the first compile with a
 bibliography on a student's computer takes longer, but only once.
+
+To install SeraTex on many computers without clicking, run
+`SeraTex-Setup.exe --folder D:\SeraTex` on each of them.
 
 ### What is in the folder
 
 | Folder or file | Contents |
 | --- | --- |
-| `SETUP.exe`, `SETUP.bat` | Run `setup\setup.ps1`, which uses the Python and LaTeX already there or installs portable copies |
-| `SeraTex.exe`, `START.bat` | Start the local server and open the browser |
-| `SETUP.command`, `SeraTex.command`, `setup/setup-mac.sh` | The same for macOS (experimental) |
-| `setup\launcher\` | Source code of both `.exe` files, the icon, and `build.ps1` to build them again |
-| `app\` | SeraTex itself (a Python server without extra libraries, and an HTML/JS interface) |
-| `runtime\python\`, `runtime\texlive\` | Portable Python 3.12 and TeX Live 2026 for Windows |
-| `runtime/python-mac/`, `runtime/texlive-mac/` | The same for macOS, if the Mac setup has been run |
-| `runtime\python-path.txt` | Which Python on this computer setup chose, if the portable one is not installed |
-| `runtime\tmp\` | SeraTex's own temporary folder, used instead of the system TEMP |
+| `SeraTex.bat` | Opens SeraTex. Runs setup first if that has not finished yet |
 | `projects\` | Your projects |
-
-Both `.exe` files are built with the C# compiler that ships with Windows; nothing has to be installed.
-If you change the launcher code or the logo, build them again with:
-
-```
-powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
-```
+| `app\` | SeraTex itself (a Python server without extra libraries, and an HTML/JS interface), this guide, and the licenses |
+| `runtime\python\`, `runtime\texlive\` | Portable Python 3.12 and TeX Live 2026, if setup installed them |
+| `runtime\python-path.txt` | Which Python on this computer setup chose, if the portable one is not installed |
+| `runtime\setup-done.txt` | Shows that setup has finished. Delete it to run setup again the next time you open SeraTex |
+| `runtime\tmp\` | SeraTex's own temporary folder, used instead of the system TEMP |
 
 ### Security
 
@@ -413,7 +384,7 @@ powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
   every package, but the GPG signature of the package database is not verified. To download everything
   over HTTPS, run setup with `-Mirror` and an HTTPS address, as in the example in section 8. The Mac
   setup only uses HTTPS mirrors.
-- The `.exe` files are not digitally signed. Signing needs a paid certificate; without one, some
+- `SeraTex-Setup.exe` is not digitally signed. Signing needs a paid certificate; without one, some
   antivirus programs are suspicious of small new `.exe` files.
 
 ### Known limits

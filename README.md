@@ -2,7 +2,7 @@
 
 A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the PDF on the right, the way Overleaf works, but on your own computer: no account, no upload, no internet after setup. It opens in your browser like Jupyter Notebook.
 
-[Download for Windows](https://github.com/SandyFauzi/SeraTex/releases/latest) · [Guide](GUIDE.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
+[Download for Windows](https://github.com/SandyFauzi/SeraTex/releases/latest/download/SeraTex-Setup.exe) · [Guide](GUIDE.md) · [Report an issue](https://github.com/SandyFauzi/SeraTex/issues)
 
 ![SeraTex editor with source and PDF side by side](docs/overview.png)
 
@@ -10,14 +10,17 @@ A local LaTeX editor for Windows, by **SandyFauzi**. Write on the left, see the 
 
 **Windows 10 or 11, 64-bit.**
 
-1. Open [Releases](https://github.com/SandyFauzi/SeraTex/releases/latest) and download the latest `windows-x64.zip` file.
-2. Extract all of it to any folder.
-3. Double-click **`SETUP.exe`** and wait. SeraTex opens in your browser when it is done.
-4. From then on, double-click **`SeraTex.exe`** to start.
+1. Download [**SeraTex-Setup.exe**](https://github.com/SandyFauzi/SeraTex/releases/latest/download/SeraTex-Setup.exe).
+2. Open it and click **Install**. Python and LaTeX are set up for you.
+3. SeraTex opens in your browser when it is done.
 
-If your antivirus blocks the `.exe` files, use `SETUP.bat` and `START.bat` instead. They do the same.
+From then on, open **SeraTex** from your desktop, or `SeraTex.bat` in its folder.
 
-Setup asks no questions. It skips what you already have and installs only what is missing:
+The installer is unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**. If your antivirus blocks it, download **Source code (zip)** from [Releases](https://github.com/SandyFauzi/SeraTex/releases/latest) instead, extract it, and open `SeraTex.bat`.
+
+### What gets installed
+
+Setup skips what you already have and installs only what is missing:
 
 | Found on your computer | What setup does |
 | --- | --- |
@@ -26,21 +29,21 @@ Setup asks no questions. It skips what you already have and installs only what i
 | MiKTeX or TeX Live with missing packages | Adds those packages, then uses it |
 | Missing, too old, or still failing a test document | Installs a portable copy |
 
-With both present, setup takes seconds. Without LaTeX, it downloads about 1.3 GB and needs 4 GB of free space. If one download server fails, setup tries the next.
+With both present, setup takes about a minute. Without LaTeX, it downloads about 1.3 GB and needs 4 GB of free space. If one download server fails, setup tries the next. If it is interrupted, open SeraTex again and setup retries.
 
-Portable copies go in `runtime\` inside the SeraTex folder. The TeX Live installer cannot handle paths with spaces, so for those (and for long or OneDrive paths) TeX Live goes in `C:\ProgramData\SeraTex` instead. Setup does not change the registry or the system PATH and does not need administrator rights. To uninstall, delete the SeraTex folder, and `C:\ProgramData\SeraTex` if it exists.
+Everything goes in the SeraTex folder, with one exception: the TeX Live installer cannot handle paths with spaces, so for those (and for long or OneDrive paths) TeX Live goes in `C:\ProgramData\SeraTex`. Setup does not change the registry or the system PATH and does not need administrator rights.
 
-To update, click **Shut down**, then copy the contents of the new ZIP over your SeraTex folder. Your projects stay, and you do not need to run setup again.
-
-The programs are unsigned, so Windows may show a SmartScreen prompt: choose **More info → Run anyway**.
+**To update**, click **Shut down**, then open the new `SeraTex-Setup.exe`. Your projects stay. **To uninstall**, delete the SeraTex folder, the desktop shortcut, and `C:\ProgramData\SeraTex` if it exists.
 
 ### A folder for computers without internet
 
+Install SeraTex in a short path without spaces, such as `D:\SeraTex`. Then run this in that folder:
+
 ```bat
-SETUP.bat -Portable
+SeraTex.bat --setup -Portable
 ```
 
-Put the folder in a short path without spaces, such as `D:\SeraTex`, first. This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `projects\` before sharing it.
+This installs the portable Python and TeX Live even if you already have your own. The whole folder (about 3.5 GB) then runs from a copy on another Windows computer, with no setup. Remove your own documents from `projects\` before sharing it.
 
 ## Use
 
@@ -80,38 +83,35 @@ SeraTex has no telemetry, cloud account, or automatic updates. Other computers o
 
 ## Limits
 
-- The macOS scripts (`SETUP.command`, `SeraTex.command`) are experimental and have not been tested on a Mac.
+- The macOS version (`mac/SeraTex.command`) is experimental and has not been tested on a Mac.
 - MiKTeX downloads missing packages the first time a document needs them, so the first compile may need internet.
 - Text copied from the PDF follows its visual layout, so displayed equations come out as loose symbols. Copy those from the source.
 - Sharing works within one local network, not over the internet.
 
 ## Run from source
 
-The app uses only the Python standard library, so there is nothing to install with pip:
+Open `SeraTex.bat`. It runs setup the first time, then starts SeraTex. The app uses only the Python standard library, so there is nothing to install with pip. To start the server yourself:
 
 ```powershell
 python app\server.py
 # Options: --port 9000  --no-browser
 ```
 
-`SETUP.exe` and `SeraTex.exe` are optional launchers that do the same as the `.bat` files. They are included in the release ZIP but not stored in this repository. Build them with the C# compiler that ships with Windows:
+To build `SeraTex-Setup.exe` into `.release\` with the C# compiler that ships with Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File setup\launcher\build.ps1
-```
-
-To build the launchers and pack a ZIP into `.release\`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File release.ps1
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
 | Path | Contents |
 | --- | --- |
+| `SeraTex.bat` | Opens SeraTex |
 | `app/server.py`, `app/seratex/` | Local server, projects, compiling, log parsing, SyncTeX, sharing |
 | `app/static/` | Browser interface |
 | `app/templates/` | Document templates |
-| `setup/` | Setup scripts and launcher source |
+| `app/setup.ps1` | Prepares Python and LaTeX |
+| `installer/` | Source of `SeraTex-Setup.exe` |
+| `mac/` | Experimental macOS scripts |
 
 ## License and credits
 
